@@ -25,6 +25,7 @@
   <string name="nivel_mudo">MUDO</string>
   <string name="nivel_sem_som">SEM SOM</string>
   <string name="nivel_estourando">ALTO DEMAIS</string>
+  <string name="alerta_mic_ignorado">MIC EXTERNO IGNORADO</string>
   <string name="seta_fechado">▸</string>
   <string name="seta_aberto">▾</string>
   <string name="mostrar_controles">Mostrar ou esconder os controles</string>

@@ -11,8 +11,8 @@ android {
     minSdk = 21
     // 35: Android 17 asks a runtime permission to reach the local network when targeting 37
     targetSdk = 35
-    versionCode = 7
-    versionName = "1.6"
+    versionCode = 8
+    versionName = "1.7"
   }
   buildTypes {
     release {

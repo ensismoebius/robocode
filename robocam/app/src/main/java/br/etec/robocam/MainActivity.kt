@@ -58,6 +58,12 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
   private lateinit var detalhes: View
   private lateinit var botoes: View
   private lateinit var txtSeta: TextView
+  private lateinit var txtAlerta: TextView
+
+  /** Sound problem from the level bar (MUDO, ALTO DEMAIS, SEM SOM), or null */
+  private var alertaSom: String? = null
+  /** An external microphone is plugged in but Android records from the phone's own */
+  private var alertaMic = false
 
   /** Controls on screen. Closed by default: only the title line shows over the camera image */
   private var aberto = false
@@ -110,6 +116,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     detalhes = findViewById(R.id.detalhes)
     botoes = findViewById(R.id.botoes)
     txtSeta = findViewById(R.id.txt_seta)
+    txtAlerta = findViewById(R.id.txt_alerta)
     findViewById<View>(R.id.titulo).setOnClickListener { mostrarControles(!aberto) }
     mostrarControles(savedInstanceState?.getBoolean(ESTADO_ABERTO) ?: false)
     txtEstado = findViewById(R.id.txt_estado)
@@ -279,6 +286,20 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     detalhes.visibility = v
     botoes.visibility = v
     txtSeta.setText(if (mostrar) R.string.seta_aberto else R.string.seta_fechado)
+    atualizarAlerta()
+  }
+
+  /**
+   * With the controls hidden, the title line still shows any problem in red, so the operator does not
+   * have to open the panel to find out. With them open, the panel already shows it.
+   */
+  private fun atualizarAlerta() {
+    val texto = listOfNotNull(alertaSom, if (alertaMic) getString(R.string.alerta_mic_ignorado) else null)
+      .joinToString(" · ")
+    val visivel = !aberto && texto.isNotEmpty()
+    if (txtAlerta.text.toString() != texto) txtAlerta.text = texto   // called 10 times a second: avoid relayouts
+    val v = if (visivel) View.VISIBLE else View.GONE
+    if (txtAlerta.visibility != v) txtAlerta.visibility = v
   }
 
   private fun mudarVolume(direcao: Int) {
@@ -331,6 +352,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     val s = servico
     if (s == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
       txtMic.text = ""
+      alertaMic = false
+      atualizarAlerta()
       return
     }
     val externo = s.micExterno
@@ -344,6 +367,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
     txtMic.text = texto
     txtMic.setTextColor(getColor(cor))
+    alertaMic = cor == R.color.danger
+    atualizarAlerta()
   }
 
   private fun nomeMic(d: AudioDeviceInfo): String = when (d.type) {
@@ -367,7 +392,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
     if (s.mudo) {
       silencioDesde = 0L
-      mostrarNivel(getString(R.string.nivel_mudo), R.color.danger)
+      mostrarNivel(getString(R.string.nivel_mudo), R.color.danger, alerta = true)
       return
     }
     if (db == null) return   // no sound read since the last time: keep the text
@@ -378,8 +403,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
       silencioDesde = 0L
     }
     when {
-      agora < altoAte -> mostrarNivel(getString(R.string.nivel_estourando), R.color.danger)
-      silencioDesde != 0L && agora - silencioDesde > SEM_SOM_MS -> mostrarNivel(getString(R.string.nivel_sem_som), R.color.danger)
+      agora < altoAte -> mostrarNivel(getString(R.string.nivel_estourando), R.color.danger, alerta = true)
+      silencioDesde != 0L && agora - silencioDesde > SEM_SOM_MS ->
+        mostrarNivel(getString(R.string.nivel_sem_som), R.color.danger, alerta = true)
       else -> mostrarNivel(
         getString(R.string.nivel_db, db.toInt()),
         when {
@@ -391,9 +417,12 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
   }
 
-  private fun mostrarNivel(texto: String, cor: Int) {
+  /** [alerta]: the same text again when it is a problem, for the title line while the controls are hidden */
+  private fun mostrarNivel(texto: String, cor: Int, alerta: Boolean = false) {
     txtNivel.text = texto
     txtNivel.setTextColor(getColor(cor))
+    alertaSom = if (alerta) texto else null
+    atualizarAlerta()
   }
 
   private fun telaCheia() {

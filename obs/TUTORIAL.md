@@ -669,6 +669,10 @@ sem limite de tempo. O código e as instruções de compilação ficam na pasta 
    **CÂMERA**, **MIC** e **TRANSMITIR**; toque nela de novo para escondê-los.
    Assim a imagem fica livre e ninguém aperta um botão sem querer. Os botões de
    volume do celular funcionam mesmo com os controles escondidos.
+   **Problemas aparecem em vermelho no fim dessa linha** (versão 1.7), mesmo com
+   tudo escondido: **MUDO**, **ALTO DEMAIS**, **SEM SOM** e **MIC EXTERNO
+   IGNORADO** (o microfone ligado ao celular não está sendo usado). Ao ver um
+   deles, toque no título para ver os detalhes ("O que o RoboCam mostra", em 6.4).
 
 ### 6.3 Configure
 
@@ -1449,7 +1453,7 @@ cima da versão antiga, a configuração não se perde):
 
 | Arquivo | Versão | Para quê |
 |---|---|---|
-| `apps/RoboCam.apk` | 1.6 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (seção 6) |
+| `apps/RoboCam.apk` | 1.7 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (seção 6) |
 | `apps/OBS-Blade.apk` | 4.3.0 | Controle do OBS do central pelo celular (seção 8.7) |
 
 ### O teste dos scripts no Windows

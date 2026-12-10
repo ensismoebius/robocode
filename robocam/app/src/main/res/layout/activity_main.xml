@@ -68,6 +68,18 @@
           android:fontFamily="monospace"
           android:textColor="@color/text"
           android:textSize="18sp" />
+
+      <!-- Problems (MUDO, ALTO DEMAIS, SEM SOM, external mic ignored), only while the controls are hidden -->
+      <TextView
+          android:id="@+id/txt_alerta"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="14dp"
+          android:fontFamily="monospace"
+          android:textColor="@color/danger"
+          android:textSize="18sp"
+          android:textStyle="bold"
+          android:visibility="gone" />
     </LinearLayout>
 
     <LinearLayout

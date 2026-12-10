@@ -45,6 +45,12 @@ flowchart LR
   (**▸ NOME ● ESTADO** e o tempo). Um toque nela mostra o quadro completo e os
   botões CONFIG., CÂMERA, MIC e TRANSMITIR; outro toque esconde. Testado no
   celular: abre e fecha, e começa sempre fechado.
+- Avisos na linha do título (versão 1.7): com os controles escondidos, os
+  problemas aparecem em vermelho no fim da linha: **MUDO**, **ALTO DEMAIS**,
+  **SEM SOM** e **MIC EXTERNO IGNORADO**. Testado no ar: ALTO DEMAIS (volume
+  400% e fala alta) apareceu e sumiu sozinho; MUDO apareceu. SEM SOM não pôde
+  ser provocado (a sala estava em −29 dB mesmo com o volume em 25%) e MIC
+  EXTERNO IGNORADO precisa de um microfone externo.
 - Troca entre câmera traseira e frontal; botão de mudo.
 - Pede confirmação antes de parar a transmissão: no botão PARAR, no CONFIG.
   e no botão voltar do celular.
