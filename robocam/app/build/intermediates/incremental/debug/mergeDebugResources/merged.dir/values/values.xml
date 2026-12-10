@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr format="enum" name="aspectRatioMode">
+    <enum name="adjust" value="0"/>
+    <enum name="fill" value="1"/>
+    <enum name="none" value="2"/>
+  </attr>
+    <color name="accent">#ffd400</color>
+    <color name="bg">#0b0e14</color>
+    <color name="border">#2c3a55</color>
+    <color name="danger">#ff3d6e</color>
+    <color name="info">#2ec4ff</color>
+    <color name="muted">#9aa8c4</color>
+    <color name="painel">#cc0b0e14</color>
+    <color name="success">#5af08f</color>
+    <color name="surface">#141a26</color>
+    <color name="surface2">#1d2536</color>
+    <color name="text">#eef2fa</color>
+    <color name="warning">#ff9f43</color>
+    <string name="app_name">RoboCam</string>
+    <string name="canal_transmissao">Transmissão ao vivo</string>
+    <string name="cancelar">CANCELAR</string>
+    <string name="config">CONFIG.</string>
+    <string name="confirmar_config">Para mudar a configuração é preciso parar a transmissão. A imagem desta câmera some do OBS.</string>
+    <string name="confirmar_parar">Parar a transmissão? A imagem desta câmera some do OBS.</string>
+    <string name="confirmar_sair">Sair do RoboCam? A transmissão para e a imagem desta câmera some do OBS.</string>
+    <string name="confirmar_titulo">%1$s está transmitindo</string>
+    <string name="continuar_ao_vivo">CONTINUAR AO VIVO</string>
+    <string name="erro_bitrate">A taxa de bits deve ficar entre 300 e 20000 kbps.</string>
+    <string name="erro_latencia">A latência deve ficar entre 20 e 8000 ms.</string>
+    <string name="erro_nome">O nome só pode ter letras sem acento, números, - e _.</string>
+    <string name="erro_porta">A porta deve ser um número entre 1 e 65535.</string>
+    <string name="erro_preparar">Esta câmera não aceita %1$dx%2$d. Escolha outra resolução em CONFIG.</string>
+    <string name="erro_servidor">Preencha o IP do computador.</string>
+    <string name="estado_ao_vivo">● AO VIVO</string>
+    <string name="estado_conectando">● CONECTANDO…</string>
+    <string name="estado_parado">● PARADO</string>
+    <string name="estado_reconectando">● RECONECTANDO…</string>
+    <string name="info_ao_vivo">%1$.1f Mbit/s · fila %2$d KB</string>
+    <string name="info_falha">Sem conexão (%1$s). Tentando de novo…</string>
+    <string name="info_parado">%1$dx%2$d · %3$d fps · %4$d kbps → %5$s</string>
+    <string name="mic_bluetooth">MIC BLUETOOTH</string>
+    <string name="mic_externo">MIC EXTERNO</string>
+    <string name="mic_fio">MIC COM FIO (P2)</string>
+    <string name="mic_ignorado">%1$s LIGADO, MAS O ANDROID USA %2$s</string>
+    <string name="mic_interno">MIC DO CELULAR</string>
+    <string name="mic_ligado">MIC</string>
+    <string name="mic_mudo">MUDO</string>
+    <string name="mic_outro">MIC · %1$s</string>
+    <string name="mic_usb">MIC USB · %1$s</string>
+    <string name="nivel_db">%1$d dB</string>
+    <string name="nivel_estourando">ALTO DEMAIS</string>
+    <string name="nivel_mudo">MUDO</string>
+    <string name="nivel_parado">som: ao transmitir</string>
+    <string name="nivel_sem_som">SEM SOM</string>
+    <string name="notificacao_texto">Transmitindo para %1$s. Toque para abrir o RoboCam.</string>
+    <string name="notificacao_titulo">%1$s ao vivo</string>
+    <string name="parar">PARAR</string>
+    <string name="rotulo_adaptativo">Taxa de bits adaptativa (baixa a qualidade quando o Wi-Fi piora)</string>
+    <string name="rotulo_bitrate">Taxa de bits do vídeo (kbps)</string>
+    <string name="rotulo_fps">Quadros por segundo</string>
+    <string name="rotulo_frontal">Usar a câmera frontal</string>
+    <string name="rotulo_latencia">Latência SRT (ms): 300 fixos, 500 para quem anda</string>
+    <string name="rotulo_nome">Nome desta câmera, em minúsculas (cel1, cel2, plateia…)</string>
+    <string name="rotulo_porta">Porta SRT do MediaMTX</string>
+    <string name="rotulo_resolucao">Resolução</string>
+    <string name="rotulo_ruido">Redução de ruído do Android (ajuda perto da banda; teste antes: a voz pode ficar abafada)</string>
+    <string name="rotulo_servidor">IP do computador da transmissão</string>
+    <string name="rotulo_url">Endereço que será usado:</string>
+    <string name="salvar">SALVAR</string>
+    <string name="sem_permissao">Sem permissão de câmera e microfone. Libere nas configurações do Android.</string>
+    <string name="titulo_config">CONFIGURAÇÃO</string>
+    <string name="transmitir">TRANSMITIR</string>
+    <string name="trocar_camera">CÂMERA</string>
+    <style name="Botao" parent="android:Widget.Material.Button.Borderless">
+    <item name="android:background">@drawable/botao</item>
+    <item name="android:textColor">@color/text</item>
+    <item name="android:textSize">14sp</item>
+    <item name="android:textStyle">bold</item>
+    <item name="android:fontFamily">monospace</item>
+    <item name="android:minHeight">56dp</item>
+    <item name="android:minWidth">120dp</item>
+    <item name="android:paddingLeft">16dp</item>
+    <item name="android:paddingRight">16dp</item>
+    <item name="android:layout_marginTop">10dp</item>
+  </style>
+    <style name="Campo">
+    <item name="android:textColor">@color/text</item>
+    <item name="android:textSize">18sp</item>
+    <item name="android:background">@drawable/campo</item>
+    <item name="android:padding">10dp</item>
+    <item name="android:singleLine">true</item>
+  </style>
+    <style name="Rotulo">
+    <item name="android:textColor">@color/muted</item>
+    <item name="android:textSize">14sp</item>
+    <item name="android:layout_marginTop">14dp</item>
+  </style>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/bg</item>
+    <item name="android:colorBackground">@color/bg</item>
+    <item name="android:colorPrimary">@color/surface</item>
+    <item name="android:colorPrimaryDark">@color/bg</item>
+    <item name="android:colorAccent">@color/accent</item>
+    <item name="android:textColorPrimary">@color/text</item>
+    <item name="android:textColorSecondary">@color/muted</item>
+    <item name="android:statusBarColor">@color/bg</item>
+    <item name="android:navigationBarColor">@color/bg</item>
+  </style>
+    <declare-styleable name="OpenGlView">
+    <attr name="aspectRatioMode"/>
+    <attr format="boolean" name="isFlipHorizontal"/>
+    <attr format="boolean" name="isFlipVertical"/>
+  </declare-styleable>
+</resources>

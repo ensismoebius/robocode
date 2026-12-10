@@ -1,0 +1,148 @@
+# Scripts de instalação
+
+Três scripts preparam os computadores do campeonato. Copie a pasta `obs` inteira
+(com esta pasta `instalar` dentro) para um pendrive e rode em cada computador.
+
+## Lista de tudo
+
+**Scripts de instalação** (um por tipo de computador):
+
+| Computador | Rode | O que prepara |
+|---|---|---|
+| **Central** (Windows) | `INSTALAR-CENTRAL.bat` (chama `central.ps1`) | OBS + MediaMTX, coleção **Robocode** com todas as cenas (inclusive ENTREVISTA, F12), envio de 1280 × 720 a 2500 kbps com áudio mono, compressor e limitador na voz do apresentador, controle remoto para o OBS Blade, atalhos **MediaMTX** e **OBS ROBOCODE** |
+| **Notebooks dos comentaristas** (Windows) | `INSTALAR-COMENTARISTA.bat` (chama `comentarista.ps1`) | OBS com tela + webcam + microfone, 1280 × 720 a 30 fps, áudio mono, envio para o central como `coment1` (Maria, robô P1) ou `coment2` (Lívia, robô P2), atalho **TRANSMITIR COMENTARISTA N** |
+| **Batalhas** (Linux) | `./batalhas-linux.sh` | OBS com a tela e o som do programa do campeonato, 1920 × 1080 a 30 fps, 8000 kbps, áudio mono, placa de vídeo (VAAPI) quando há, envio para o central como `batalha`, atalho **Robocode · Transmitir batalhas** |
+
+**Arquivos que os scripts usam** (não rode direto):
+
+| Arquivo | Para quê |
+|---|---|
+| `modelos/central.json` | Coleção de cenas do central; o script preenche webcam, mesa de som e pastas |
+| `modelos/comentarista.json` | Coleção de cenas dos notebooks; o script preenche webcam e microfone |
+| `../ferramentas/gerar_modelos.py` | Refaz os dois modelos a partir da coleção Robocode do computador Linux. Rode de novo depois de mudar alguma cena lá: `~/.venv/bin/python obs/ferramentas/gerar_modelos.py` |
+
+**Apps dos celulares** (sem script: instale o arquivo direto no celular, ou com
+`adb install -r`; por cima da versão antiga, a configuração não se perde):
+
+| Arquivo | Versão | Para quê |
+|---|---|---|
+| `../apps/RoboCam.apk` | 1.3 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (tutorial, seção 6) |
+| `../apps/OBS-Blade.apk` | 4.3.0 | Controle do OBS do central pelo celular (tutorial, seção 8.7) |
+
+## Quem faz o quê
+
+```mermaid
+flowchart LR
+    PLA["Celular da plateia<br>RoboCam · plateia"] -- Wi-Fi --> MTX
+    APR["Celular do apresentador<br>RoboCam · apresentador"] -- Wi-Fi --> MTX
+    PAL["Celular do palco<br>RoboCam · cel2"] -- Wi-Fi --> MTX
+    C1["2 notebooks dos comentaristas<br>comentarista.ps1<br>coment1 e coment2"] -- "cabo (ou Wi-Fi)" --> MTX
+    LNX["Computador Linux<br>só roda as batalhas<br>batalhas-linux.sh · batalha"] -- cabo --> MTX
+    subgraph CEN["Computador central (Windows) · central.ps1 · 192.168.68.10"]
+        MTX["MediaMTX<br>recebe tudo"] --> OBS["OBS · coleção Robocode<br>monta o show"]
+        CAM["Webcam USB<br>câmera geral"] --> OBS
+        MESA["Mesa de som USB<br>banda"] --> OBS
+    end
+    OBS -- internet --> YT["YouTube"]
+```
+
+Todos os aparelhos enviam para o **computador central**. Por isso ele precisa ter
+sempre o mesmo endereço, **192.168.68.10**: reserve esse endereço para ele no
+roteador (tutorial, seção 3.4) ou rode `central.ps1 -IpFixo 192.168.68.10`.
+
+## Ordem
+
+1. **Computador central** (Windows): duplo clique em `INSTALAR-CENTRAL.bat`.
+2. **Cada notebook de comentarista** (Windows): duplo clique em
+   `INSTALAR-COMENTARISTA.bat` e digite o número: **1** no da Maria (robô P1), **2** no da Lívia (robô P2).
+3. **Computador Linux das batalhas**: no terminal, dentro desta pasta,
+   `./batalhas-linux.sh`.
+4. **Celulares**: no RoboCam, em **CONFIG.**, ponha o IP do computador central
+   (`192.168.68.10`) e o nome de cada um: `plateia`, `apresentador`, `cel2`.
+
+Os scripts podem ser rodados de novo sem problema: eles guardam uma cópia do
+que havia antes na pasta `backups-robocode`, dentro da configuração do OBS
+(`%APPDATA%\obs-studio` no Windows, `~/.config/obs-studio` no Linux).
+
+## `INSTALAR-CENTRAL.bat` → `central.ps1`
+
+- Instala o **OBS Studio** e o **MediaMTX** (em `C:\MediaMTX`). Pede a senha de
+  administrador só para isso.
+- Libera o MediaMTX no **Firewall** e impede o computador de dormir.
+- Copia a pasta `obs` para `C:\Users\<você>\obs`.
+- Cria no OBS o perfil e a coleção **Robocode**, com todas as cenas. Diferenças
+  para a versão do Linux:
+  - **CAMPEONATO** mostra a câmera `batalha`, que vem do computador Linux. O som
+    das batalhas vem junto e fica no ar em todas as cenas (cena oculta ÁUDIO VOZES);
+  - **CAM geral** é a webcam USB ligada no próprio central;
+  - **Mesa de som** é a entrada de áudio padrão do Windows;
+  - **2 comentaristas**: a cena COMENTARISTAS põe Maria (P1, ciano) e Lívia
+    (P2, rosa) lado a lado, com VS no meio; COMENTARISTA 1 e 2 (F8 e F9) mostram
+    cada uma em tela cheia;
+  - **CAM apresentador** vem com Compressor e Limitador, para as entrevistas
+    (tutorial, seção 7.2);
+  - as câmeras são lidas do MediaMTX **por TCP** (`rtsp_transport=tcp`): com o
+    computador ocupado, UDP perde pacotes e o som estala.
+- Contra som cortado e imagem travando (tutorial, seção 3.5): OBS com prioridade
+  **acima do normal**, **taxa de bits dinâmica** (baixa sozinha se a internet
+  apertar) e gravação na **mesma qualidade da transmissão** (sem codificar duas vezes).
+- Cria os atalhos **MediaMTX** (também abre sozinho quando o Windows liga) e
+  **OBS ROBOCODE**.
+- **Não mexe na chave do YouTube**: cole no OBS, em Configurações → Transmissão.
+- Liga o **controle remoto do OBS** (WebSocket, porta 4455, com senha; mantém a
+  senha se já existir) e libera a porta no Firewall. A mensagem final mostra
+  endereço, porta e senha para o app **OBS Blade** (`apps/OBS-Blade.apk`;
+  tutorial, seção 8.7).
+
+Envia para o YouTube em **1280 × 720 a 2500 kbps, áudio mono a 96 kbps** (as cenas continuam montadas em
+1920 × 1080, sem cortes). Opções: `-Webcam "nome"`, `-MesaDeSom "nome"`,
+`-TaxaKbps 1800` (internet mais fraca), `-IpFixo 192.168.68.10`.
+
+## `INSTALAR-COMENTARISTA.bat` → `comentarista.ps1`
+
+- Instala o **OBS Studio**, tira a economia de energia do Wi-Fi e impede o
+  notebook de dormir na tomada.
+- Cria no OBS o perfil e a coleção **Comentarista**: tela inteira, webcam no canto
+  superior esquerdo (480 × 360), microfone padrão do Windows (o headset),
+  1280 × 720 a 30 fps, 3000 kbps, áudio mono, envio SRT para `coment1` ou `coment2`
+  com latência de **600 ms** (folga para o Wi-Fi), e OBS com prioridade acima do normal.
+- Usa o codificador da placa de vídeo (NVIDIA, AMD ou Intel). Se ele não servir,
+  o próprio OBS volta para o x264.
+- Cria o atalho **TRANSMITIR COMENTARISTA N**: abre o OBS e já começa a transmitir.
+
+Opções: `-Numero 2`, `-Servidor 192.168.68.10`, `-Webcam "nome"`, `-Microfone "nome"`, `-TaxaKbps 3000`,
+`-LatenciaMs 200` (notebook no cabo; use o mesmo valor no `batalhas-linux.sh`).
+
+## `batalhas-linux.sh`
+
+- Instala o OBS se faltar (pacman ou apt).
+- Cria o perfil e a coleção **Batalhas** (não mexe nos outros perfis): captura da
+  tela + som do computador (mono), 1920 × 1080 a 30 fps, 8000 kbps, envio SRT para o
+  central com o nome `batalha`, latência de 600 ms (a mesma dos comentaristas,
+  para a voz deles bater com a imagem). Usa a placa de vídeo (VAAPI) quando dá.
+- Cria no menu o atalho **Robocode · Transmitir batalhas**. Na primeira vez, o
+  sistema pergunta qual tela compartilhar: escolha a do programa do campeonato.
+
+Opções: `--servidor IP`, `--taxa 8000`, `--nome batalha`, `--latencia 200` (só com os
+notebooks dos comentaristas no cabo).
+
+## O que foi testado e o que não foi
+
+Os registros e as fotos do teste no Windows estão em
+[`testes/windows`](../testes/windows) e explicados no tutorial, apêndice
+"O teste dos scripts no Windows".
+
+| Parte | Situação |
+|---|---|
+| `batalhas-linux.sh` | **Testado** neste computador Linux, numa pasta de configuração separada: o OBS abriu, codificou pela placa de vídeo e enviou tela (1920 × 1080, 30 fps) e som **mono a 96 kbps** (conferido no que chegou) para um MediaMTX de teste. Também rodado duas vezes seguidas: a cópia de segurança vai para `backups-robocode` e o OBS abre o perfil novo. |
+| Sintaxe dos dois `.ps1` | **Verificada** com o analisador do PowerShell, incluindo compatibilidade com o PowerShell 5.1 do Windows. |
+| Modelos de coleção do OBS | **Verificados**: depois de preenchidos como o script faz, são JSON válido e sem marcadores sobrando. |
+| `central.ps1` no Windows | **Testado** num Windows 11 Pro de verdade (máquina virtual do WinBoat, PowerShell 5.1), copiando a pasta `obs` como de um pendrive. Instalou OBS 33.0.3 (winget) e MediaMTX 1.22.1, criou as regras do Firewall, o plano de energia e os atalhos (inclusive o de abrir sozinho), e montou perfil e coleção: 1920 × 1080 → 1280 × 720, 2500 kbps, mono 96 kbps, 13 cenas, compressor e limitador no apresentador, controle remoto ligado. O OBS abriu com tudo isso; as cenas foram fotografadas e aparecem certas, com a fonte pixelada e as telas em `C:\Users\…\obs`. Rodado de novo: guarda cópia do que havia e mantém a chave e a senha. |
+| `comentarista.ps1` no Windows | **Testado** na mesma máquina como comentarista 1. O atalho **TRANSMITIR COMENTARISTA 1** abriu o OBS já transmitindo (3000 kbps, 0 quadros perdidos) e o MediaMTX do central recebeu `coment1`; o OBS do central leu `coment1` com vídeo H.264 e som AAC. |
+| Problemas achados no teste e já corrigidos | O endereço do central saía em branco quando a rede não era `192.168.*`. O Windows perguntava "Deseja permitir que redes… acessem este aplicativo?" ao abrir o OBS do central; quem clicasse em Cancelar bloqueava o controle remoto. Agora o script libera o programa OBS no Firewall e apaga bloqueios antigos (testado: a pergunta não aparece mais). |
+| Ajustes contra som cortado (depois do teste no Windows) | **Câmeras por TCP testadas** num OBS 33.0.3 separado neste Linux: o OBS leu `ffmpeg_options: rtsp_transport=tcp` e o MediaMTX registrou `is reading … with TCP`. **Prioridade:** com o `global.ini` criado antes da primeira abertura, o OBS abriu normalmente e manteve `ProcessPriority=AboveNormal`. `DynamicBitrate` e `RecQuality=Stream` são as mesmas chaves que o OBS 33 grava no perfil. Sintaxe e analisador de novo sem problemas. **Não rodado de novo no Windows:** a prioridade só tem efeito lá; confira em Configurações → Avançado na primeira instalação. |
+| O que o teste **não** cobre | A janela do Windows pedindo permissão de administrador (no WinBoat ela está desligada), webcam, microfone e mesa de som de verdade (a máquina virtual não tem), placa de vídeo (lá o OBS usa vídeo por software, a ~15 fps) e a rede da escola. |
+| Webcam escolhida pelo nome | **Não testado.** O script grava só o nome da webcam e o OBS procura por ele. Se a imagem ficar preta, escolha a webcam à mão (duplo clique na fonte). |
+
+Para refazer os modelos depois de mudar as cenas no Linux:
+`~/.venv/bin/python obs/ferramentas/gerar_modelos.py`.

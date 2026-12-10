@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- Tarja de nome. Parâmetros: nome, papel, tag, cor (p1|p2|info|accent|success|danger), lado (esq|dir), tempo (segundos na tela; 0 = fica) -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="tema.css">
+<style>
+	.tarja {
+		position: absolute;
+		bottom: 110px;
+		left: 90px;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		min-width: 560px;
+		padding: 18px 40px 18px 26px;
+		background: rgba(8, 10, 20, 0.88);
+		border-left: 8px solid var(--cor);
+		box-shadow: 0 0 30px color-mix(in srgb, var(--cor) 35%, transparent);
+		clip-path: inset(0 100% 0 0);
+		animation: abrir 0.45s cubic-bezier(.2, .9, .25, 1) 0.1s forwards;
+	}
+	.tarja.dir { left: auto; right: 90px; border-left: none; border-right: 8px solid var(--cor); text-align: right; padding: 18px 26px 18px 40px; }
+	.tarja.dir { clip-path: inset(0 0 0 100%); }
+	.tarja.sair { animation: fechar 0.35s cubic-bezier(.6, 0, .9, .4) forwards; }
+	.tarja::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+		transform: translateX(-100%);
+		animation: varrer 0.7s ease-out 0.45s forwards;
+	}
+	.tag { font-size: 14px; color: var(--cor); letter-spacing: 1px; }
+	.nome { font-size: 30px; color: var(--text); text-shadow: 0 0 10px rgba(0, 0, 0, 0.9); }
+	.papel { font-size: 30px; font-weight: 700; color: var(--muted); }
+	.tag, .nome, .papel { opacity: 0; animation: surgir 0.3s steps(4) forwards; }
+	.tag { animation-delay: 0.45s; }
+	.nome { animation-delay: 0.3s; }
+	.papel { animation-delay: 0.55s; }
+
+	@keyframes abrir { to { clip-path: inset(0 0 0 0); } }
+	@keyframes fechar { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+	.tarja.dir.sair { animation-name: fechar-dir; }
+	@keyframes fechar-dir { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
+	@keyframes varrer { to { transform: translateX(100%); } }
+	@keyframes surgir { to { opacity: 1; } }
+</style>
+</head>
+<body>
+<div class="tarja" id="tarja">
+	<div class="tag pixel" id="tag"></div>
+	<div class="nome pixel" id="nome"></div>
+	<div class="papel" id="papel"></div>
+</div>
+<script src="comum.js"></script>
+<script>
+	const tarja = document.getElementById("tarja");
+	aplicarCor(tarja, param("cor", "accent"));
+	if (param("lado") === "dir") tarja.classList.add("dir");
+	preencher("tag", param("tag", "AO VIVO"));
+	preencher("nome", param("nome", "NOME"));
+	preencher("papel", param("papel"));
+	const tempo = parseFloat(param("tempo", "0"));
+	if (tempo > 0) setTimeout(() => tarja.classList.add("sair"), tempo * 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:2:1-46:12
+INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:2:1-46:12
+INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:2:1-46:12
+INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:2:1-46:12
+MERGED from [com.github.pedroSG94.RootEncoder:library:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/95bd6c85566dab66c38ebac98640ea3b/transformed/library-2.8.2/AndroidManifest.xml:2:1-7:12
+MERGED from [com.github.pedroSG94.RootEncoder:encoder:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/96bd2358673c4a6473b7fd80c6f19a3e/transformed/encoder-2.8.2/AndroidManifest.xml:2:1-7:12
+MERGED from [com.github.pedroSG94.RootEncoder:rtmp:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/21e9e77488170c5aab924e51430da419/transformed/rtmp-2.8.2/AndroidManifest.xml:2:1-7:12
+MERGED from [com.github.pedroSG94.RootEncoder:whip:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/dc60143f0ff2f71b4a6a19a51134a607/transformed/whip-2.8.2/AndroidManifest.xml:2:1-7:12
+MERGED from [com.github.pedroSG94.RootEncoder:rtsp:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/034f473f1db685fae5e0598e67f977de/transformed/rtsp-2.8.2/AndroidManifest.xml:2:1-7:12
+MERGED from [com.github.pedroSG94.RootEncoder:udp:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/b40db3460362748938d1b33bccfbae23/transformed/udp-2.8.2/AndroidManifest.xml:2:1-7:12
+MERGED from [com.github.pedroSG94.RootEncoder:srt:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/d63e5d3bfe4493025d1e436a8b9b967e/transformed/srt-2.8.2/AndroidManifest.xml:2:1-7:12
+MERGED from [com.github.pedroSG94.RootEncoder:common:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/4b750b4acec4cd4cfd7c4db13cd01e9e/transformed/common-2.8.2/AndroidManifest.xml:2:1-7:12
+	package
+		INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:2:11-69
+uses-permission#android.permission.INTERNET
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:4:3-65
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:4:20-62
+uses-permission#android.permission.CAMERA
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:5:3-63
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:5:20-60
+uses-permission#android.permission.RECORD_AUDIO
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:6:3-69
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:6:20-66
+uses-permission#android.permission.ACCESS_NETWORK_STATE
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:7:3-77
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:7:20-74
+uses-permission#android.permission.FOREGROUND_SERVICE
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:9:3-75
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:9:20-72
+uses-permission#android.permission.FOREGROUND_SERVICE_CAMERA
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:10:3-82
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:10:20-79
+uses-permission#android.permission.FOREGROUND_SERVICE_MICROPHONE
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:11:3-86
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:11:20-83
+uses-permission#android.permission.POST_NOTIFICATIONS
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:12:3-75
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:12:20-72
+uses-permission#android.permission.WAKE_LOCK
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:13:3-66
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:13:20-63
+uses-feature#android.hardware.camera
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:15:3-83
+	android:required
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:15:56-80
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:15:17-55
+application
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:17:3-45:17
+INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:17:3-45:17
+	android:extractNativeLibs
+		INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml
+	android:label
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:20:7-39
+	android:icon
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:19:7-43
+	android:allowBackup
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:18:7-34
+	android:theme
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:22:7-34
+	android:usesCleartextTraffic
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:21:7-42
+activity#br.etec.robocam.MainActivity
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:24:5-33:16
+	android:screenOrientation
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:27:9-46
+	android:exported
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:26:9-32
+	android:configChanges
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:28:9-83
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:25:9-37
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:29:7-32:23
+action#android.intent.action.MAIN
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:30:9-61
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:30:17-58
+category#android.intent.category.LAUNCHER
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:31:9-69
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:31:19-66
+activity#br.etec.robocam.ConfigActivity
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:35:5-39:54
+	android:screenOrientation
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:38:9-46
+	android:windowSoftInputMode
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:39:9-51
+	android:exported
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:37:9-33
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:36:9-39
+service#br.etec.robocam.Transmissao
+ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:41:5-44:61
+	android:exported
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:43:9-33
+	android:foregroundServiceType
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:44:9-58
+	android:name
+		ADDED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:42:9-36
+uses-sdk
+INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml
+INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml
+MERGED from [com.github.pedroSG94.RootEncoder:library:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/95bd6c85566dab66c38ebac98640ea3b/transformed/library-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:library:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/95bd6c85566dab66c38ebac98640ea3b/transformed/library-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:encoder:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/96bd2358673c4a6473b7fd80c6f19a3e/transformed/encoder-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:encoder:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/96bd2358673c4a6473b7fd80c6f19a3e/transformed/encoder-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:rtmp:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/21e9e77488170c5aab924e51430da419/transformed/rtmp-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:rtmp:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/21e9e77488170c5aab924e51430da419/transformed/rtmp-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:whip:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/dc60143f0ff2f71b4a6a19a51134a607/transformed/whip-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:whip:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/dc60143f0ff2f71b4a6a19a51134a607/transformed/whip-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:rtsp:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/034f473f1db685fae5e0598e67f977de/transformed/rtsp-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:rtsp:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/034f473f1db685fae5e0598e67f977de/transformed/rtsp-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:udp:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/b40db3460362748938d1b33bccfbae23/transformed/udp-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:udp:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/b40db3460362748938d1b33bccfbae23/transformed/udp-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:srt:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/d63e5d3bfe4493025d1e436a8b9b967e/transformed/srt-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:srt:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/d63e5d3bfe4493025d1e436a8b9b967e/transformed/srt-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:common:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/4b750b4acec4cd4cfd7c4db13cd01e9e/transformed/common-2.8.2/AndroidManifest.xml:5:5-44
+MERGED from [com.github.pedroSG94.RootEncoder:common:2.8.2] /home/ensismoebius/.gradle/caches/9.7.1/transforms/4b750b4acec4cd4cfd7c4db13cd01e9e/transformed/common-2.8.2/AndroidManifest.xml:5:5-44
+	android:targetSdkVersion
+		INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml

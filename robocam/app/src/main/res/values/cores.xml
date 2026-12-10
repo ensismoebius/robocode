@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same palette as the championship program -->
+<resources>
+  <color name="bg">#0b0e14</color>
+  <color name="surface">#141a26</color>
+  <color name="surface2">#1d2536</color>
+  <color name="border">#2c3a55</color>
+  <color name="text">#eef2fa</color>
+  <color name="muted">#9aa8c4</color>
+  <color name="accent">#ffd400</color>
+  <color name="info">#2ec4ff</color>
+  <color name="success">#5af08f</color>
+  <color name="danger">#ff3d6e</color>
+  <color name="warning">#ff9f43</color>
+  <color name="painel">#cc0b0e14</color>
+</resources>

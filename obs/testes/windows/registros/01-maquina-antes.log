@@ -1,0 +1,15 @@
+usuario: usuario  | computador: WIN-TESTE
+admin (token atual): True
+grupo Administradores: True
+UAC EnableLUA: 0 | ConsentPromptBehaviorAdmin: 5
+PowerShell: 5.1.26100.6584 | Windows: Microsoft Windows 11 Pro 10.0.26200
+pasta deste script: \\host.lan\Data\.cache\robocode-winboat-teste
+winget: True
+internet (github): HTTP 200
+OBS instalado: False
+MediaMTX: False
+pasta obs-studio no APPDATA: False
+webcams (PnP Camera/Image): 
+audio de entrada: 
+rede: Ethernet=172.30.0.2
+rede perfil: Rede:Private

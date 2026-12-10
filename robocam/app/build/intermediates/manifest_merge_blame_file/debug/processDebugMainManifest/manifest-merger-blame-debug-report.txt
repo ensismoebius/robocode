@@ -1,0 +1,107 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="br.etec.robocam"
+4    android:versionCode="4"
+5    android:versionName="1.3" >
+6
+7    <uses-sdk
+7-->INJECTED
+8        android:minSdkVersion="21"
+8-->INJECTED
+9        android:targetSdkVersion="35" />
+9-->INJECTED
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:4:3-65
+11-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:4:20-62
+12    <uses-permission android:name="android.permission.CAMERA" />
+12-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:5:3-63
+12-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:5:20-60
+13    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+13-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:6:3-69
+13-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:6:20-66
+14    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+14-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:7:3-77
+14-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:7:20-74
+15    <!-- Keep streaming when another app is on top or the screen is off -->
+16    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+16-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:9:3-75
+16-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:9:20-72
+17    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+17-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:10:3-82
+17-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:10:20-79
+18    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+18-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:11:3-86
+18-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:11:20-83
+19    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+19-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:12:3-75
+19-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:12:20-72
+20    <uses-permission android:name="android.permission.WAKE_LOCK" />
+20-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:13:3-66
+20-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:13:20-63
+21
+22    <uses-feature
+22-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:15:3-83
+23        android:name="android.hardware.camera"
+23-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:15:17-55
+24        android:required="false" />
+24-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:15:56-80
+25
+26    <application
+26-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:17:3-45:17
+27        android:allowBackup="false"
+27-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:18:7-34
+28        android:debuggable="true"
+29        android:extractNativeLibs="true"
+29-->INJECTED
+30        android:icon="@drawable/ic_launcher"
+30-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:19:7-43
+31        android:label="@string/app_name"
+31-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:20:7-39
+32        android:theme="@style/Tema"
+32-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:22:7-34
+33        android:usesCleartextTraffic="true" >
+33-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:21:7-42
+34        <activity
+34-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:24:5-33:16
+35            android:name="br.etec.robocam.MainActivity"
+35-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:25:9-37
+36            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+36-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:28:9-83
+37            android:exported="true"
+37-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:26:9-32
+38            android:screenOrientation="landscape" >
+38-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:27:9-46
+39            <intent-filter>
+39-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:29:7-32:23
+40                <action android:name="android.intent.action.MAIN" />
+40-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:30:9-61
+40-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:30:17-58
+41
+42                <category android:name="android.intent.category.LAUNCHER" />
+42-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:31:9-69
+42-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:31:19-66
+43            </intent-filter>
+44        </activity>
+45        <activity
+45-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:35:5-39:54
+46            android:name="br.etec.robocam.ConfigActivity"
+46-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:36:9-39
+47            android:exported="false"
+47-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:37:9-33
+48            android:screenOrientation="landscape"
+48-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:38:9-46
+49            android:windowSoftInputMode="adjustResize" />
+49-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:39:9-51
+50
+51        <service
+51-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:41:5-44:61
+52            android:name="br.etec.robocam.Transmissao"
+52-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:42:9-36
+53            android:exported="false"
+53-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:43:9-33
+54            android:foregroundServiceType="camera|microphone" />
+54-->/home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/AndroidManifest.xml:44:9-58
+55    </application>
+56
+57</manifest>

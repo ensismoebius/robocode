@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!-- Tela da banda: câmera do palco grande e três câmeras pequenas ao lado.
+     Use duas vezes no OBS: camada=fundo (abaixo das câmeras) e camada=frente (acima).
+     Parâmetros: camada, nome (nome da banda), sub, msgs (frases do letreiro separadas por |),
+                 r1, r2, r3 (rótulos das câmeras pequenas, de cima para baixo).
+     Câmeras: palco em x=40 y=40, 1440x810; pequenas em x=1520, 360x203, com y=40, 343 e 646. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="tema.css">
+<style>
+	.fundo { position: absolute; inset: 0; }
+
+	/* posição de cada câmera */
+	.palco, .c1, .c2, .c3 { position: absolute; }
+	.palco { left: 40px; top: 40px; width: 1440px; height: 810px; --cor: var(--accent); --dx: -400px; }
+	.c1, .c2, .c3 { left: 1520px; width: 360px; height: 203px; --dx: 400px; }
+	.c1 { top: 40px; --cor: var(--warning); }
+	.c2 { top: 343px; --cor: var(--info); }
+	.c3 { top: 646px; --cor: var(--success); }
+
+	.sem-sinal {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 16px;
+		color: var(--muted);
+		background: rgba(11, 14, 20, 0.85);
+	}
+	.palco.sem-sinal { font-size: 26px; }
+	.sem-sinal span { animation: piscar 1.2s steps(1) infinite; }
+
+	.moldura {
+		position: absolute;
+		inset: -6px;
+		border: 6px solid var(--cor);
+		box-shadow: 0 0 26px color-mix(in srgb, var(--cor) 50%, transparent), inset 0 0 16px color-mix(in srgb, var(--cor) 30%, transparent);
+		animation: deslizar 0.45s cubic-bezier(.2, .9, .25, 1) both;
+	}
+	.rotulo {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		padding: 7px 10px;
+		font-size: 12px;
+		color: var(--bg);
+		background: var(--cor);
+		animation: subir 0.4s steps(5) 0.4s both;
+	}
+	.aovivo {
+		position: absolute;
+		top: 18px;
+		left: 18px;
+		padding: 10px 14px;
+		font-size: 16px;
+		color: var(--bg);
+		background: var(--accent);
+		animation: subir 0.4s steps(5) 0.3s both;
+	}
+	.aovivo .ponto { color: var(--danger); animation: piscar 1s steps(1) infinite; }
+
+	.bloco { position: absolute; left: 40px; top: 878px; animation: subir 0.4s steps(5) 0.5s both; }
+	.nome { font-size: 40px; color: var(--accent); text-shadow: 0 0 14px rgba(255, 212, 0, 0.55); }
+	.sub { margin-top: 12px; font-size: 26px; font-weight: 700; color: var(--muted); }
+
+	.letreiro {
+		position: absolute;
+		left: 0; right: 0; bottom: 0;
+		height: 70px;
+		display: flex;
+		align-items: center;
+		overflow: hidden;
+		background: rgba(8, 10, 20, 0.92);
+		border-top: 4px solid var(--accent);
+	}
+	.letreiro .marca {
+		position: relative;
+		z-index: 1;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		padding: 0 24px;
+		font-size: 14px;
+		color: var(--bg);
+		background: var(--accent);
+	}
+	.letreiro .faixa { white-space: nowrap; font-size: 30px; font-weight: 700; padding-left: 100%; animation: rolar linear infinite; }
+	.letreiro .faixa span { margin-right: 120px; }
+	.letreiro .faixa span::before { content: "♪ "; color: var(--accent); }
+
+	@keyframes deslizar { from { transform: translateX(var(--dx)); opacity: 0; } }
+	@keyframes subir { from { transform: translateY(20px); opacity: 0; } }
+	@keyframes rolar { to { transform: translateX(-100%); } }
+</style>
+</head>
+<body>
+<div id="fundo" class="fundo tela">
+	<div class="sem-sinal palco pixel"><span>AGUARDANDO O PALCO</span></div>
+	<div class="sem-sinal c1 pixel"><span>SEM SINAL</span></div>
+	<div class="sem-sinal c2 pixel"><span>SEM SINAL</span></div>
+	<div class="sem-sinal c3 pixel"><span>SEM SINAL</span></div>
+	<div class="scanlines"></div>
+</div>
+<div id="frente">
+	<div class="palco"><div class="moldura"></div><div class="aovivo pixel"><span class="ponto">●</span> AO VIVO NO PALCO</div></div>
+	<div class="c1"><div class="moldura"></div><div class="rotulo pixel" id="r1"></div></div>
+	<div class="c2"><div class="moldura"></div><div class="rotulo pixel" id="r2"></div></div>
+	<div class="c3"><div class="moldura"></div><div class="rotulo pixel" id="r3"></div></div>
+	<div class="bloco">
+		<div class="nome pixel" id="nome"></div>
+		<div class="sub" id="sub"></div>
+	</div>
+	<div class="letreiro">
+		<div class="marca pixel">ROBOCODE</div>
+		<div class="faixa" id="faixa"></div>
+	</div>
+</div>
+<script src="comum.js"></script>
+<script>
+	const camada = param("camada", "frente");
+	document.getElementById(camada === "fundo" ? "frente" : "fundo").remove();
+	if (camada !== "fundo") {
+		preencher("nome", param("nome", "BANDA NO PALCO"));
+		preencher("sub", param("sub", "Próxima batalha em instantes"));
+		preencher("r1", param("r1", "CÂMERA GERAL"));
+		preencher("r2", param("r2", "APRESENTADOR"));
+		preencher("r3", param("r3", "PLATEIA"));
+		const msgs = param("msgs", "Campeonato de Robocode 2026|ETEC Jaraguá|Siga a transmissão e comente!").split("|").filter(Boolean);
+		const faixa = document.getElementById("faixa");
+		msgs.forEach(m => { const s = document.createElement("span"); s.textContent = m; faixa.appendChild(s); });
+		faixa.style.animationDuration = Math.max(14, faixa.textContent.length * 0.22) + "s";
+	}
+</script>
+</body>
+</html>

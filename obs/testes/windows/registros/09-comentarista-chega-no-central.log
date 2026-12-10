@@ -1,0 +1,10 @@
+=== 2026-12-10T02:15:22 ===
+sobra: OBS pid 968 'OBS 33.0.3 - Perfil: Robocode - Cenas: Robocode' -> fechou normalmente
+sobra: OBS pid 6492 'OBS 33.0.3 - Perfil: Comentarista - Cenas: Comentarista' -> FORCADO depois de 60 s
+comentarista, 45 s: janelas: pid 4568: 'OBS 33.0.3 - Perfil: Comentarista - Cenas: Comentarista'
+MediaMTX publicando: 2026/12/10 02:17:13 INF [SRT] [conn 127.0.0.1:53041] is publishing to path 'coment1'
+MediaMTX SRT: 2026/12/10 02:17:06 INF [SRT] started with listener on :8890 (UDP/SRT) | 2026/12/10 02:17:13 INF [SRT] [conn 127.0.0.1:53041] opened | 2026/12/10 02:17:13 INF [SRT] [conn 127.0.0.1:53041] is publishing to path 'coment1'
+central, 45 s: janelas: pid 4568: 'OBS 33.0.3 - Perfil: Comentarista - Cenas: Comentarista'; pid 8512: 'OBS 33.0.3 - Perfil: Robocode - Cenas: Robocode'
+MediaMTX lendo coment1: 2026/12/10 02:18:03 INF [RTSP] [session 39a5cac1] is reading from path 'coment1', with UDP, 2 tracks (H264, MPEG-4 Audio)
+fechar central: FORCADO depois de 60 s
+fechar comentarista: FORCADO depois de 60 s

@@ -1,0 +1,52 @@
+=== 2026-12-10T01:16:42 ===
+pasta copiada para C:\Users\usuario\Downloads\obs (robocopy codigo 1)
+=== Robocode · preparar o computador CENTRAL ===
+
+==> Instalando o OBS Studio
+    OK  OBS Studio já instalado
+
+==> Instalando o MediaMTX
+    OK  MediaMTX já instalado em C:\MediaMTX
+    OK  Firewall: MediaMTX liberado para receber as câmeras
+    OK  Firewall: controle remoto do OBS liberado (porta 4455)
+
+==> Ajustando a energia
+    OK  Plano de energia: alto desempenho, sem suspender nem desligar a tela
+
+==> Copiando a pasta 'obs' (telas, fontes, transições)
+    OK  Copiada para C:\Users\usuario\obs
+
+==> Fechando o OBS, se estiver aberto
+    OK  OBS não estava aberto
+
+==> Procurando a webcam (câmera geral) e a mesa de som
+    !!  Nenhuma webcam encontrada. Depois, no OBS: cena CÂMERA GERAL > duplo clique em 'CAM geral'.
+    OK  Mesa de som: entrada de áudio padrão do Windows (deixe a mesa USB como padrão)
+
+==> Configurando o OBS (perfil e coleção 'Robocode')
+    OK  Perfil antigo guardado em C:\Users\usuario\AppData\Roaming\obs-studio\backups-robocode\20261210-011657
+    OK  Coleção antiga guardada em C:\Users\usuario\AppData\Roaming\obs-studio\backups-robocode\20261210-011657
+    OK  Placa de vídeo: Microsoft Remote Display Adapter | Red Hat VirtIO GPU DOD controller -> codificador 'x264'
+    OK  Transmissão: mantida a configuração que já existia (com a sua chave)
+    OK  Coleção 'Robocode' com todas as cenas (telas em file:///C:/Users/usuario/obs)
+    OK  Controle remoto do OBS ligado (porta 4455, com senha)
+
+==> Criando os atalhos
+    OK  MediaMTX: atalho na Área de Trabalho e abertura automática com o Windows
+    OK  Atalho 'OBS ROBOCODE'
+
+=== Pronto! ===
+Endereço deste computador: 172.30.0.2
+    !!  No evento o central precisa ter 192.168.68.10: reserve no roteador (tutorial, seção 2.4) ou rode com -IpFixo 192.168.68.10.
+Celulares, notebooks e o computador das batalhas precisam enviar para esse endereço.
+
+Falta fazer, uma vez:
+  1. Abra o atalho 'MediaMTX' (ou reinicie o Windows: ele abre sozinho).
+  2. Abra o atalho 'OBS ROBOCODE' > Configurações > Transmissão > cole a chave do YouTube.
+  3. Confira as cenas: as câmeras aparecem quando cada aparelho começar a transmitir.
+Se a câmera geral ficar preta: cena CÂMERA GERAL > duplo clique em 'CAM geral' > escolha a webcam.
+
+Controle pelo celular (app OBS Blade, no Wi-Fi do roteador: Dedanha ou ROBOCODE-MOVEL):
+  endereço: 172.30.0.2   porta: 4455   senha: (escondida)
+  (a senha também aparece no OBS: Ferramentas > Configurações do servidor WebSocket > Mostrar informações de conexão)
+--- central.ps1 saiu com codigo 0 em 31 s

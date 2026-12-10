@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:paddingLeft="32dp"
+      android:paddingTop="20dp"
+      android:paddingRight="32dp"
+      android:paddingBottom="32dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:text="@string/titulo_config"
+        android:textColor="@color/accent"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView style="@style/Rotulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rotulo_servidor" />
+    <EditText android:id="@+id/ed_servidor" style="@style/Campo" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="text" android:importantForAutofill="no" />
+
+    <TextView style="@style/Rotulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rotulo_porta" />
+    <EditText android:id="@+id/ed_porta" style="@style/Campo" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:importantForAutofill="no" />
+
+    <TextView style="@style/Rotulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rotulo_nome" />
+    <EditText android:id="@+id/ed_nome" style="@style/Campo" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="text" android:importantForAutofill="no" />
+
+    <TextView style="@style/Rotulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rotulo_latencia" />
+    <EditText android:id="@+id/ed_latencia" style="@style/Campo" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:importantForAutofill="no" />
+
+    <TextView style="@style/Rotulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rotulo_resolucao" />
+    <Spinner android:id="@+id/sp_resolucao" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/campo" />
+
+    <TextView style="@style/Rotulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rotulo_fps" />
+    <Spinner android:id="@+id/sp_fps" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/campo" />
+
+    <TextView style="@style/Rotulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rotulo_bitrate" />
+    <EditText android:id="@+id/ed_bitrate" style="@style/Campo" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:importantForAutofill="no" />
+
+    <CheckBox android:id="@+id/ck_adaptativo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/rotulo_adaptativo" android:textColor="@color/text" android:buttonTint="@color/accent" />
+    <CheckBox android:id="@+id/ck_frontal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rotulo_frontal" android:textColor="@color/text" android:buttonTint="@color/accent" />
+    <CheckBox android:id="@+id/ck_ruido" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rotulo_ruido" android:textColor="@color/text" android:buttonTint="@color/accent" />
+
+    <TextView style="@style/Rotulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rotulo_url" />
+    <TextView android:id="@+id/txt_url" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="monospace" android:textColor="@color/info" android:textIsSelectable="true" android:textSize="14sp" />
+
+    <TextView android:id="@+id/txt_erro" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/danger" android:textSize="15sp" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+      <Button android:id="@+id/b_cancelar" style="@style/Botao" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="12dp" android:layout_weight="1" android:text="@string/cancelar" />
+      <Button android:id="@+id/b_salvar" style="@style/Botao" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/salvar" android:textColor="@color/accent" />
+    </LinearLayout>
+  </LinearLayout>
+</ScrollView>

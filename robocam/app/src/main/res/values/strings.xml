@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">RoboCam</string>
+
+  <string name="estado_parado">● PARADO</string>
+  <string name="estado_conectando">● CONECTANDO…</string>
+  <string name="estado_ao_vivo">● AO VIVO</string>
+  <string name="estado_reconectando">● RECONECTANDO…</string>
+
+  <string name="transmitir">TRANSMITIR</string>
+  <string name="parar">PARAR</string>
+  <string name="trocar_camera">CÂMERA</string>
+  <string name="config">CONFIG.</string>
+  <string name="mic_ligado">MIC</string>
+  <string name="mic_mudo">MUDO</string>
+  <string name="mic_externo">MIC EXTERNO</string>
+  <string name="mic_interno">MIC DO CELULAR</string>
+  <string name="mic_usb">MIC USB · %1$s</string>
+  <string name="mic_fio">MIC COM FIO (P2)</string>
+  <string name="mic_bluetooth">MIC BLUETOOTH</string>
+  <string name="mic_outro">MIC · %1$s</string>
+  <string name="mic_ignorado">%1$s LIGADO, MAS O ANDROID USA %2$s</string>
+  <string name="nivel_parado">som: ao transmitir</string>
+  <string name="nivel_db">%1$d dB</string>
+  <string name="nivel_mudo">MUDO</string>
+  <string name="nivel_sem_som">SEM SOM</string>
+  <string name="nivel_estourando">ALTO DEMAIS</string>
+
+  <string name="confirmar_titulo">%1$s está transmitindo</string>
+  <string name="confirmar_parar">Parar a transmissão? A imagem desta câmera some do OBS.</string>
+  <string name="confirmar_config">Para mudar a configuração é preciso parar a transmissão. A imagem desta câmera some do OBS.</string>
+  <string name="confirmar_sair">Sair do RoboCam? A transmissão para e a imagem desta câmera some do OBS.</string>
+  <string name="continuar_ao_vivo">CONTINUAR AO VIVO</string>
+
+  <string name="info_parado">%1$dx%2$d · %3$d fps · %4$d kbps → %5$s</string>
+  <string name="info_ao_vivo">%1$.1f Mbit/s · fila %2$d KB</string>
+  <string name="info_falha">Sem conexão (%1$s). Tentando de novo…</string>
+  <string name="sem_permissao">Sem permissão de câmera e microfone. Libere nas configurações do Android.</string>
+  <string name="erro_preparar">Esta câmera não aceita %1$dx%2$d. Escolha outra resolução em CONFIG.</string>
+
+  <string name="canal_transmissao">Transmissão ao vivo</string>
+  <string name="notificacao_titulo">%1$s ao vivo</string>
+  <string name="notificacao_texto">Transmitindo para %1$s. Toque para abrir o RoboCam.</string>
+
+  <string name="titulo_config">CONFIGURAÇÃO</string>
+  <string name="rotulo_servidor">IP do computador da transmissão</string>
+  <string name="rotulo_porta">Porta SRT do MediaMTX</string>
+  <string name="rotulo_nome">Nome desta câmera, em minúsculas (cel1, cel2, plateia…)</string>
+  <string name="rotulo_latencia">Latência SRT (ms): 300 fixos, 500 para quem anda</string>
+  <string name="rotulo_resolucao">Resolução</string>
+  <string name="rotulo_fps">Quadros por segundo</string>
+  <string name="rotulo_bitrate">Taxa de bits do vídeo (kbps)</string>
+  <string name="rotulo_adaptativo">Taxa de bits adaptativa (baixa a qualidade quando o Wi-Fi piora)</string>
+  <string name="rotulo_frontal">Usar a câmera frontal</string>
+  <string name="rotulo_ruido">Redução de ruído do Android (ajuda perto da banda; teste antes: a voz pode ficar abafada)</string>
+  <string name="rotulo_url">Endereço que será usado:</string>
+  <string name="salvar">SALVAR</string>
+  <string name="cancelar">CANCELAR</string>
+
+  <string name="erro_servidor">Preencha o IP do computador.</string>
+  <string name="erro_porta">A porta deve ser um número entre 1 e 65535.</string>
+  <string name="erro_nome">O nome só pode ter letras sem acento, números, - e _.</string>
+  <string name="erro_latencia">A latência deve ficar entre 20 e 8000 ms.</string>
+  <string name="erro_bitrate">A taxa de bits deve ficar entre 300 e 20000 kbps.</string>
+</resources>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- Tela VS dos 2 comentaristas. Use duas vezes no OBS: camada=fundo (abaixo das câmeras) e camada=frente (acima).
+     Parâmetros: camada, fase, c1, c2 (nomes), r1, r2 (robô de cada lado; vazio = só "P1"/"P2").
+     Esquerda (P1, ciano): comentarista 1. Direita (P2, rosa): comentarista 2.
+     Câmeras, as duas 800x450: 1 em x=80 y=315, 2 em x=1040 y=315. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="tema.css">
+<style>
+	.fundo { position: absolute; inset: 0; }
+	.lado { position: absolute; top: 0; bottom: 0; width: 50%; }
+	.lado.p1 { left: 0; background: linear-gradient(to right, rgba(46, 196, 255, 0.30), rgba(46, 196, 255, 0)); border-left: 10px solid var(--p1); }
+	.lado.p2 { right: 0; background: linear-gradient(to left, rgba(255, 61, 110, 0.30), rgba(255, 61, 110, 0)); border-right: 10px solid var(--p2); }
+
+	/* posição de cada câmera */
+	.s1, .s2 { position: absolute; width: 800px; height: 450px; top: 315px; }
+	.s1 { left: 80px; --cor: var(--p1); --dx: -500px; }
+	.s2 { left: 1040px; --cor: var(--p2); --dx: 500px; }
+
+	.sem-sinal {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 20px;
+		color: var(--muted);
+		background: rgba(11, 14, 20, 0.85);
+	}
+	.sem-sinal span { animation: piscar 1.2s steps(1) infinite; }
+
+	.fase {
+		position: absolute;
+		top: 130px;
+		left: 0;
+		right: 0;
+		text-align: center;
+		font-size: 34px;
+		color: var(--accent);
+		text-shadow: 0 0 14px rgba(255, 212, 0, 0.6);
+		animation: cair 0.5s cubic-bezier(.2, .9, .25, 1.3) 0.2s both;
+	}
+
+	.moldura {
+		position: absolute;
+		inset: -6px;
+		border: 6px solid var(--cor);
+		box-shadow: 0 0 28px color-mix(in srgb, var(--cor) 55%, transparent), inset 0 0 18px color-mix(in srgb, var(--cor) 35%, transparent);
+		animation: deslizar 0.45s cubic-bezier(.2, .9, .25, 1) both;
+	}
+
+	/* etiqueta do lado (P1 · robô) em cima de cada coluna */
+	.lado-tag {
+		position: absolute;
+		top: 262px;
+		padding: 8px 12px;
+		font-size: 18px;
+		color: var(--bg);
+		background: var(--cor);
+		animation: deslizar 0.45s cubic-bezier(.2, .9, .25, 1) 0.05s both;
+	}
+	.lado-tag.p1 { left: 74px; --cor: var(--p1); --dx: -500px; }
+	.lado-tag.p2 { right: 74px; --cor: var(--p2); --dx: 500px; }
+
+	/* nome do comentarista: barra na base da câmera (por cima da barra de tarefas do notebook) */
+	.nome {
+		position: absolute;
+		bottom: 0;
+		padding: 10px 16px;
+		font-size: 20px;
+		color: var(--text);
+		background: rgba(11, 14, 20, 0.88);
+		animation: subir 0.4s steps(5) 0.5s both;
+	}
+	.s1 .nome { left: 0; border-left: 6px solid var(--cor); }
+	.s2 .nome { right: 0; border-right: 6px solid var(--cor); }
+
+	.vs {
+		position: absolute;
+		top: 504px;
+		left: 0;
+		right: 0;
+		text-align: center;
+		font-size: 72px;
+		color: var(--accent);
+		text-shadow: 0 0 22px rgba(255, 61, 110, 0.9), 6px 6px 0 #000;
+		animation: impacto 0.35s cubic-bezier(.3, 1.6, .5, 1) 0.4s both;
+	}
+
+	.flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: flash 0.35s ease-out 0.4s; }
+
+	@keyframes deslizar { from { transform: translateX(var(--dx)); opacity: 0; } }
+	@keyframes cair { from { transform: translateY(-120px); opacity: 0; } }
+	@keyframes subir { from { transform: translateY(20px); opacity: 0; } }
+	@keyframes impacto { from { transform: scale(3.5); opacity: 0; } }
+	@keyframes flash { 0% { opacity: 0.7; } 100% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="fundo" class="fundo tela">
+	<div class="lado p1"></div>
+	<div class="lado p2"></div>
+	<div class="sem-sinal s1 pixel"><span>AGUARDANDO SINAL</span></div>
+	<div class="sem-sinal s2 pixel"><span>AGUARDANDO SINAL</span></div>
+	<div class="scanlines"></div>
+</div>
+<div id="frente">
+	<div class="fase pixel" id="fase"></div>
+	<div class="lado-tag p1 pixel" id="r1"></div>
+	<div class="lado-tag p2 pixel" id="r2"></div>
+	<div class="s1"><div class="moldura"></div><div class="nome pixel" id="c1"></div></div>
+	<div class="s2"><div class="moldura"></div><div class="nome pixel" id="c2"></div></div>
+	<div class="vs pixel">VS</div>
+	<div class="flash"></div>
+</div>
+<script src="comum.js"></script>
+<script>
+	const camada = param("camada", "frente");
+	document.getElementById(camada === "fundo" ? "frente" : "fundo").remove();
+	if (camada !== "fundo") {
+		preencher("fase", param("fase", "COMENTÁRIOS"));
+		for (const n of [1, 2]) preencher("c" + n, param("c" + n, "COMENTARISTA " + n));
+		for (const n of [1, 2]) {
+			const robo = param("r" + n, "");
+			document.getElementById("r" + n).textContent = "P" + n + (robo ? " · " + robo : "");
+		}
+	}
+</script>
+</body>
+</html>

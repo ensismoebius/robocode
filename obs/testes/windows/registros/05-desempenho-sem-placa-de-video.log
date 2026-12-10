@@ -1,0 +1,4 @@
+=== 2026-12-10T01:27:19 ===
+t=10s: renderizados 5329, perdidos render 2033, fps 15.9, tempo medio 43.8 ms, CPU 84%
+t=30s: renderizados 6365, perdidos render 2497, fps 16.5, tempo medio 40.2 ms, CPU 80%
+t=60s: renderizados 7867, perdidos render 3164, fps 14.5, tempo medio 58.0 ms, CPU 80%

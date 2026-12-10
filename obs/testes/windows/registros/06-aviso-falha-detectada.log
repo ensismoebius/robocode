@@ -1,0 +1,6 @@
+=== 2026-12-10T01:37:52 ===
+t=15s rodando=True janela='Falha detectada no OBS Studio' 4455=0
+t=45s rodando=True janela='Falha detectada no OBS Studio' 4455=0
+janela: obs64 'Falha detectada no OBS Studio'
+janela: rdpinit 'RemoteApp Marker Window'
+janela: WindowsTerminal 'Administrador: Windows PowerShell'

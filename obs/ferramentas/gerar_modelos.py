@@ -1,0 +1,120 @@
+"""Gera os modelos do OBS usados pelos scripts de instalação (obs/instalar/modelos).
+
+Rode no computador Linux depois de mudar as cenas na coleção Robocode:
+    ~/.venv/bin/python obs/ferramentas/gerar_modelos.py
+"""
+import copy, json, sys, uuid
+from pathlib import Path
+
+DEST = Path.home() / "Documentos/academico/Etec/projetos/robocode/obs/instalar/modelos"
+BASE = json.load(open(Path.home() / ".config/obs-studio/basic/scenes/Sem_nome.json", encoding="utf-8"))
+VER = 553648131  # prev_ver that OBS 33 writes (taken from a collection it saved)
+CANVAS = "6c69626f-6273-4c00-9d88-c5136d61696e"
+
+def fonte(id_, nome, settings, muted=False, mixers=255):
+    return {"prev_ver": VER, "name": nome, "uuid": str(uuid.uuid4()), "id": id_, "versioned_id": id_,
+            "settings": settings, "mixers": mixers, "sync": 0, "flags": 0, "volume": 1.0, "balance": 0.5,
+            "enabled": True, "muted": muted, "push-to-mute": False, "push-to-mute-delay": 0,
+            "push-to-talk": False, "push-to-talk-delay": 0, "hotkeys": {}, "deinterlace_mode": 0,
+            "deinterlace_field_order": 0, "monitoring_type": 0, "monitoring_enabled": False, "private_settings": {}}
+
+def item(f, i, pos=(0, 0), caixa=(1280, 720), visivel=True):
+    return {"name": f["name"], "source_uuid": f["uuid"], "visible": visivel, "locked": False, "rot": 0.0,
+            "scale_ref": {"x": 1280.0, "y": 720.0}, "align": 5, "bounds_type": 2, "bounds_align": 0,
+            "bounds_crop": False, "crop_left": 0, "crop_top": 0, "crop_right": 0, "crop_bottom": 0, "id": i,
+            "group_item_backup": False, "pos": {"x": float(pos[0]), "y": float(pos[1])},
+            "scale": {"x": 1.0, "y": 1.0}, "bounds": {"x": float(caixa[0]), "y": float(caixa[1])},
+            "scale_filter": "disable", "blend_method": "default", "blend_type": "normal",
+            "show_transition": {"duration": 300}, "hide_transition": {"duration": 300}, "private_settings": {}}
+
+def comentarista():
+    tela = fonte("monitor_capture", "Tela", {"capture_cursor": True, "method": 0})
+    # name-only device id ("Name:"): OBS matches the webcam by name; "__WEBCAM__" is filled in by the script
+    cam = fonte("dshow_input", "Câmera", {"video_device_id": "__WEBCAM__", "active": True, "res_type": 0}, muted=True)
+    mic = fonte("wasapi_input_capture", "Microfone", {"device_id": "__MIC__"})
+    itens = [item(tela, 1), item(cam, 2, caixa=(480, 360)), item(mic, 3)]
+    cena = fonte("scene", "Comentarista", {"id_counter": 3, "custom_size": False, "items": itens})
+    cena["canvas_uuid"] = CANVAS
+    return {"name": "Comentarista", "sources": [cena, tela, cam, mic], "groups": [],
+            "scene_order": [{"name": "Comentarista"}], "current_scene": "Comentarista",
+            "current_program_scene": "Comentarista", "current_transition": "Esmaecer", "transition_duration": 300,
+            "transitions": [], "quick_transitions": BASE["quick_transitions"], "saved_projectors": [],
+            "preview_locked": False, "scaling_enabled": False, "scaling_level": 0, "scaling_off_x": 0.0,
+            "scaling_off_y": 0.0, "modules": {}, "resolution": {"x": 1280, "y": 720}, "version": BASE["version"]}
+
+def trocar_textos(o, de, para):
+    if isinstance(o, dict): return {k: trocar_textos(v, de, para) for k, v in o.items()}
+    if isinstance(o, list): return [trocar_textos(v, de, para) for v in o]
+    return o.replace(de, para) if isinstance(o, str) else o
+
+FILTROS_VOZ = [
+    ("Compressor (entrevista)", "compressor_filter",
+     {"ratio": 4.0, "threshold": -20.0, "attack_time": 6, "release_time": 100, "output_gain": 3.0, "sidechain_source": "none"}),
+    ("Limitador", "limiter_filter", {"threshold": -3.0, "release_time": 60}),
+]
+
+def central():
+    """Robocode collection of this Linux PC, adapted to the Windows central computer."""
+    d = json.load(open(Path.home() / ".config/obs-studio/basic/scenes/Robocode.json", encoding="utf-8"))
+    d = trocar_textos(d, "file:///home/ensismoebius/obs", "__OBS_URL__")
+    d = trocar_textos(d, "/home/ensismoebius/obs", "__OBS_DIR__")
+    n = {s["name"]: s for s in d["sources"]}
+
+    # Battle screen: now it arrives from the Linux PC over SRT, with the game sound inside
+    tela = n["Tela do campeonato"]
+    modelo = n["CAM coment1"]
+    for k in ("id", "versioned_id", "mixers", "volume", "muted", "monitoring_type"):
+        tela[k] = modelo[k]
+    tela["name"] = "CAM batalha"
+    tela["settings"] = dict(modelo["settings"], input="rtsp://127.0.0.1:8554/batalha")
+    tela["filters"] = []
+    for s in d["sources"]:
+        for it in s["settings"].get("items", []):
+            if it["name"] == "Tela do campeonato": it["name"] = "CAM batalha"
+    audio = n["ÁUDIO VOZES"]["settings"]
+    novo = copy.deepcopy(next(i for i in audio["items"] if i["name"] == "CAM coment1"))
+    audio["id_counter"] += 1
+    novo.update(name="CAM batalha", source_uuid=tela["uuid"], id=audio["id_counter"])
+    audio["items"].append(novo)
+
+    # Cameras read from MediaMTX over TCP: on the same PC it costs nothing, and over UDP a busy PC drops
+    # packets (smeared picture, clicks in the sound)
+    for s in d["sources"]:
+        if s["id"] == "ffmpeg_source" and str(s["settings"].get("input", "")).startswith("rtsp://"):
+            s["settings"]["ffmpeg_options"] = "rtsp_transport=tcp"
+
+    # General camera: USB webcam plugged into the central PC
+    cam = n["CAM geral"]
+    cam.update(id="dshow_input", versioned_id="dshow_input", muted=True,
+               settings={"video_device_id": "__WEBCAM__", "active": True, "res_type": 0})
+
+    # Game sound now comes inside CAM batalha; the sound desk (band) is a Windows input
+    d.pop("DesktopAudioDevice1", None)
+    mesa = d["AuxAudioDevice1"]
+    mesa.update(id="wasapi_input_capture", versioned_id="wasapi_input_capture", settings={"device_id": "__MESA__"})
+
+    # Presenter's voice (interviews): compressor evens out the presenter close to the mic and the team member
+    # further away; limiter stops shouts from distorting. Measured in OBS with a 1 kHz tone:
+    # -30 dBFS -> -27, -12 -> -14.4, -0.2 -> -11.4
+    filtros = n["CAM apresentador"].setdefault("filters", [])
+    for nome, tipo, cfg in FILTROS_VOZ:
+        if not any(f["name"] == nome for f in filtros):
+            filtros.append({"name": nome, "id": tipo, "versioned_id": tipo, "enabled": True, "settings": cfg})
+
+    # ENTREVISTA (presenter's phone full screen): right after VOZ DA PLATEIA in the list, key F12
+    assert "ENTREVISTA" in n, "crie a cena ENTREVISTA no OBS deste computador antes"
+    n["ENTREVISTA"].setdefault("hotkeys", {})["OBSBasic.SelectScene"] = [{"key": "OBS_KEY_F12"}]
+    ordem = [c for c in d["scene_order"] if c["name"] != "ENTREVISTA"]
+    pos = next(i for i, c in enumerate(ordem) if c["name"] == "VOZ DA PLATEIA") + 1
+    d["scene_order"] = ordem[:pos] + [{"name": "ENTREVISTA"}] + ordem[pos:]
+
+    d.update(current_scene="ABERTURA", current_program_scene="ABERTURA", current_transition="PIXEL",
+             saved_projectors=[], modules={})
+    texto = json.dumps(d, ensure_ascii=False)
+    assert "/home/" not in texto and "pipewire" not in texto and "pulse_" not in texto and "v4l2" not in texto, "sobrou coisa do Linux"
+    return d
+
+if __name__ == "__main__":
+    (DEST / "central.json").write_text(json.dumps(central(), ensure_ascii=False, indent=4), encoding="utf-8")
+    (DEST / "comentarista.json").write_text(json.dumps(comentarista(), ensure_ascii=False, indent=4), encoding="utf-8")
+    print("ok", DEST / "comentarista.json")

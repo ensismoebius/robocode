@@ -1,0 +1,11 @@
+=== 2026-12-10T02:22:21 ===
+regras do OBS antes: 'OBS Studio' Inbound Block perfil=Private; 'OBS Studio' Inbound Block perfil=Private
+  central.ps1:     OK  Firewall: MediaMTX liberado para receber as câmeras
+  central.ps1:     OK  Firewall: removidas 2 regra(s) que bloqueavam o OBS
+  central.ps1:     OK  Firewall: OBS liberado para o controle remoto (porta 4455), sem a pergunta do Windows
+  central.ps1: === Pronto! ===
+central.ps1 codigo: 0
+regras do OBS depois: 'Robocode - OBS controle remoto' Inbound Allow perfil=Any
+janelas abertas: obs64: 'OBS 33.0.3 - Perfil: Robocode - Cenas: Robocode'; PickerHost: 'Segurança do Windows'; rdpinit: 'RemoteApp Marker Window'; WindowsTerminal: 'Administrador: Windows PowerShell'
+porta 4455 escutando: False
+OBS: fechou normalmente

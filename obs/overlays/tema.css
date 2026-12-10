@@ -1,0 +1,56 @@
+/* Mesmas cores e fontes do theme.css do Robocode Championship Manager */
+
+@font-face { font-family: "Press Start 2P"; src: url("../fontes/PressStart2P-Regular.ttf"); }
+@font-face { font-family: "Rajdhani"; font-weight: 500; src: url("../fontes/Rajdhani-Medium.ttf"); }
+@font-face { font-family: "Rajdhani"; font-weight: 600; src: url("../fontes/Rajdhani-SemiBold.ttf"); }
+@font-face { font-family: "Rajdhani"; font-weight: 700; src: url("../fontes/Rajdhani-Bold.ttf"); }
+
+:root {
+	--bg: #0b0e14;
+	--surface: #141a26;
+	--surface-2: #1d2536;
+	--border: #2c3a55;
+	--text: #eef2fa;
+	--muted: #9aa8c4;
+	--faint: #5a6684;
+	--accent: #ffd400;
+	--info: #2ec4ff;
+	--success: #5af08f;
+	--danger: #ff3d6e;
+	--warning: #ff9f43;
+	--p1: #2ec4ff;
+	--p2: #ff3d6e;
+	--cor: var(--accent);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+	margin: 0;
+	width: 1920px;
+	height: 1080px;
+	overflow: hidden;
+	background: transparent;
+	color: var(--text);
+	font-family: "Rajdhani", sans-serif;
+	font-weight: 600;
+}
+
+.pixel { font-family: "Press Start 2P", monospace; font-weight: normal; }
+
+.tela {
+	background:
+		repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1.2px, transparent 1.2px 4px),
+		radial-gradient(circle at 50% 35%, #1b1740 0%, #0b0e14 75%);
+}
+
+.scanlines {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0 1.6px, transparent 1.6px 4px);
+}
+
+.brilho { text-shadow: 0 0 14px color-mix(in srgb, var(--cor) 60%, transparent); }
+
+@keyframes piscar { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }

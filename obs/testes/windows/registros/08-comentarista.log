@@ -1,0 +1,37 @@
+=== 2026-12-10T01:58:13 ===
+=== Robocode · preparar notebook de COMENTARISTA ===
+Este notebook vai transmitir como 'coment1' (lado P1) para 127.0.0.1.
+
+==> Instalando o OBS Studio
+    OK  OBS Studio já instalado
+
+==> Ajustando a energia
+    OK  Plano de energia: alto desempenho, sem suspender na tomada
+
+==> Fechando o OBS, se estiver aberto
+    OK  OBS não estava aberto
+
+==> Procurando a webcam e o microfone
+    !!  Nenhuma webcam encontrada. Depois, no OBS: duplo clique em 'Câmera' e escolha a webcam.
+    OK  Microfone: o padrão do Windows. Deixe o headset como dispositivo de entrada padrão (Configurações > Sistema > Som).
+
+==> Configurando o OBS (perfil e coleção 'Comentarista')
+    OK  Placa de vídeo: Microsoft Remote Display Adapter | Red Hat VirtIO GPU DOD controller -> codificador 'x264'
+    OK  Envio: srt://127.0.0.1:8890?streamid=publish:coment1&latency=200000&pkt_size=1316
+    OK  Coleção: tela inteira, webcam no canto superior esquerdo (480x360), microfone
+    OK  OBS vai abrir no perfil 'Comentarista'
+
+==> Criando os atalhos na Área de Trabalho
+    OK  Atalho 'TRANSMITIR COMENTARISTA 1' (abre o OBS e já transmite)
+
+=== Pronto! ===
+No dia: notebook na tomada, Wi-Fi 'Dedanha', headset ligado, e duplo clique em
+'TRANSMITIR COMENTARISTA 1'. Não feche o OBS até o fim (pode minimizar).
+
+Confira agora, abrindo o OBS pelo atalho:
+  - a tela aparece inteira e o rosto no canto de cima à esquerda;
+  - a barra do 'Microfone' se mexe quando você fala (e a da 'Câmera' não);
+  - no rodapé aparece o tempo de transmissão com um quadradinho verde.
+Se a câmera ficar preta: duplo clique em 'Câmera' e escolha a webcam.
+Se o envio falhar: Configurações > Saída > Codificador de vídeo > 'Software (x264)'.
+--- comentarista.ps1 saiu com codigo 0 em 14 s

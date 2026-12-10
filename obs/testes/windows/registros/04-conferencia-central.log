@@ -1,0 +1,60 @@
+=== 2026-12-10T01:17:37 ===
+OBS: True | versao: 33.0.3
+MediaMTX: True | yml: True
+pasta obs copiada: True
+--- basic.ini (perfil Robocode)
+  [General]
+  Name=Robocode
+  [Video]
+  BaseCX=1920
+  BaseCY=1080
+  OutputCX=1280
+  OutputCY=720
+  FPSCommon=30
+  [Audio]
+  ChannelSetup=Mono
+  [Output]
+  Mode=Simple
+  Reconnect=true
+  [SimpleOutput]
+  StreamEncoder=x264
+  VBitrate=2500
+  ABitrate=96
+  Preset=veryfast
+  RecFormat2=mkv
+service.json: tipo=rtmp_common servico=YouTube - RTMPS chave_preenchida=False
+colecao: Robocode | cenas: ABERTURA, CAMPEONATO, COMENTARISTAS, COMENTARISTA 1, COMENTARISTA 2, COMENTARISTA 3, COMENTARISTA 4, CÂMERA GERAL, VOZ DA PLATEIA, ENTREVISTA, BANDA, INTERVALO, ÁUDIO VOZES
+marcadores sobrando: 0
+url exemplo: file:///C:/Users/usuario/obs/overlays/tarja.html?tag=ENTREVISTA&nome=Nome+do+time&papel=Robô+do+time&cor=warning&tempo=10
+CAM geral: {"video_device_id":"","active":true,"res_type":0}
+Mesa de som: {"device_id":"default"}
+websocket: ligado=True senha=True (12 caracteres) porta=4455
+user.ini: FirstRun=true | Profile=Robocode | SceneCollection=Robocode
+firewall: Robocode - MediaMTX [True]; Robocode - OBS controle remoto [True]
+atalhos area de trabalho: MediaMTX.lnk, OBS ROBOCODE.lnk
+atalhos inicializar: MediaMTX.lnk
+  MediaMTX.lnk: C:\MediaMTX\mediamtx.exe  (em C:\MediaMTX)
+  OBS ROBOCODE.lnk: C:\Program Files\obs-studio\bin\64bit\obs64.exe --profile "Robocode" --collection "Robocode" --disable-updater (em C:\Program Files\obs-studio\bin\64bit)
+energia: GUID do Esquema de Energia: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (Alto desempenho)
+MediaMTX rodando: True | portas: 8893,8892,8890,8189,8001,8000 udp; 8892,8889,8888,8554,1935 tcp
+OBS rodando: True
+obs-websocket conectou: OBS 33.0.3, websocket 5.7.6
+video: base 1920x1080 saida 1280x720 fps 30/1
+perfil atual: Robocode | colecao atual: Robocode
+estudio: False
+filtros CAM apresentador: Compressor (entrevista)=compressor_filter, Limitador=limiter_filter
+foto: ÁUDIO VOZES -> _UDIO_VOZES.png
+foto: INTERVALO -> INTERVALO.png
+foto: BANDA -> BANDA.png
+foto: ENTREVISTA -> ENTREVISTA.png
+foto: VOZ DA PLATEIA -> VOZ_DA_PLATEIA.png
+foto: CÂMERA GERAL -> C_MERA_GERAL.png
+foto: COMENTARISTA 4 -> COMENTARISTA_4.png
+foto: COMENTARISTA 3 -> COMENTARISTA_3.png
+foto: COMENTARISTA 2 -> COMENTARISTA_2.png
+foto: COMENTARISTA 1 -> COMENTARISTA_1.png
+foto: COMENTARISTAS -> COMENTARISTAS.png
+foto: CAMPEONATO -> CAMPEONATO.png
+foto: ABERTURA -> ABERTURA.png
+OBS nao fechou sozinho em 20 s; forcando
+log do OBS copiado: 2026-12-10 01-17-59.txt

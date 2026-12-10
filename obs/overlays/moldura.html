@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!-- Moldura para câmera em tela cheia. Parâmetros: titulo, cor (p1|p2|info|accent|success|danger), aovivo (1|0), varredura (0 a 1, força das scanlines) -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="tema.css">
+<style>
+	.vinheta {
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(ellipse at center, transparent 55%, rgba(3, 4, 10, 0.6) 100%);
+	}
+	.canto {
+		position: absolute;
+		width: 110px;
+		height: 110px;
+		border: 0 solid var(--cor);
+		filter: drop-shadow(0 0 10px var(--cor));
+		animation: encaixar 0.5s cubic-bezier(.2, .9, .25, 1.3) both;
+	}
+	.ce { top: 36px; left: 36px; border-width: 7px 0 0 7px; --dx: -60px; --dy: -60px; }
+	.cd { top: 36px; right: 36px; border-width: 7px 7px 0 0; --dx: 60px; --dy: -60px; }
+	.be { bottom: 36px; left: 36px; border-width: 0 0 7px 7px; --dx: -60px; --dy: 60px; }
+	.bd { bottom: 36px; right: 36px; border-width: 0 7px 7px 0; --dx: 60px; --dy: 60px; }
+	@keyframes encaixar { from { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+
+	.titulo {
+		position: absolute;
+		top: 64px;
+		left: 170px;
+		padding: 14px 22px;
+		font-size: 24px;
+		color: var(--cor);
+		background: rgba(11, 14, 20, 0.82);
+		border: 3px solid var(--cor);
+		box-shadow: 0 0 18px color-mix(in srgb, var(--cor) 50%, transparent);
+		animation: entrar 0.4s steps(5) 0.25s both;
+	}
+	.aovivo {
+		position: absolute;
+		top: 70px;
+		right: 170px;
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		font-size: 20px;
+		color: #fff;
+		text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+		animation: entrar 0.4s steps(5) 0.35s both;
+	}
+	.ponto { color: #ff2b3a; font-size: 34px; animation: piscar 1.2s infinite; }
+	@keyframes entrar { from { opacity: 0; transform: translateY(-16px); } }
+</style>
+</head>
+<body>
+<div class="vinheta"></div>
+<div class="scanlines" id="varredura"></div>
+<div class="canto ce"></div><div class="canto cd"></div><div class="canto be"></div><div class="canto bd"></div>
+<div class="titulo pixel" id="titulo"></div>
+<div class="aovivo pixel" id="aovivo"><span class="ponto">●</span>AO VIVO</div>
+<script src="comum.js"></script>
+<script>
+	aplicarCor(document.body, param("cor", "info"));
+	preencher("titulo", param("titulo"));
+	if (param("aovivo", "1") === "0") document.getElementById("aovivo").style.display = "none";
+	document.getElementById("varredura").style.opacity = param("varredura", "0.6");
+</script>
+</body>
+</html>
