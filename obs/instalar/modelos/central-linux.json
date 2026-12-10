@@ -43,8 +43,8 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/cel2",
-                "hw_decode": true,
-                "close_when_inactive": true,
+                "hw_decode": "__HW_DECODE__",
+                "close_when_inactive": "__FECHAR_RARAS__",
                 "is_local_file": false,
                 "clear_on_media_end": true,
                 "restart_on_activate": false,
@@ -89,8 +89,8 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/plateia",
-                "hw_decode": true,
-                "close_when_inactive": true,
+                "hw_decode": "__HW_DECODE__",
+                "close_when_inactive": "__FECHAR_RARAS__",
                 "is_local_file": false,
                 "clear_on_media_end": true,
                 "restart_on_activate": false,
@@ -135,7 +135,7 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/coment1",
-                "hw_decode": true,
+                "hw_decode": "__HW_DECODE__",
                 "close_when_inactive": false,
                 "is_local_file": false,
                 "clear_on_media_end": true,
@@ -181,7 +181,7 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/coment2",
-                "hw_decode": true,
+                "hw_decode": "__HW_DECODE__",
                 "close_when_inactive": false,
                 "is_local_file": false,
                 "clear_on_media_end": true,
@@ -309,7 +309,7 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/batalha",
-                "hw_decode": true,
+                "hw_decode": "__HW_DECODE__",
                 "close_when_inactive": false,
                 "is_local_file": false,
                 "clear_on_media_end": true,
@@ -1086,7 +1086,7 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/apresentador",
-                "hw_decode": true,
+                "hw_decode": "__HW_DECODE__",
                 "close_when_inactive": false,
                 "is_local_file": false,
                 "clear_on_media_end": true,
@@ -4616,7 +4616,7 @@
                 "tp_type": 0,
                 "transition_point": 450,
                 "audio_fade_style": 1,
-                "preload": false,
+                "preload": "__PRELOAD__",
                 "hw_decode": true
             }
         },
@@ -4628,7 +4628,7 @@
                 "tp_type": 0,
                 "transition_point": 550,
                 "audio_fade_style": 1,
-                "preload": false,
+                "preload": "__PRELOAD__",
                 "hw_decode": true
             }
         }

@@ -144,8 +144,10 @@ else
 fi
 
 URL_OBS="file://${DESTINO// /%20}"
+detectar_maquina
 preencher_modelo "$AQUI/modelos/central-linux.json" "$CFG/basic/scenes/$COLECAO.json" \
-	__OBS_URL__ "$URL_OBS" __OBS_DIR__ "$DESTINO" __WEBCAM__ "$WEBCAM" __MESA__ "$MESA"
+	__OBS_URL__ "$URL_OBS" __OBS_DIR__ "$DESTINO" __WEBCAM__ "$WEBCAM" __MESA__ "$MESA" \
+	'"__HW_DECODE__"' "$HW_DECODE" '"__PRELOAD__"' "$PRELOAD" '"__FECHAR_RARAS__"' "$FECHAR_RARAS"
 ok "coleção '$COLECAO' com todas as cenas (telas em $URL_OBS)"
 
 definir_ini "$CFG/user.ini" General FirstRun true

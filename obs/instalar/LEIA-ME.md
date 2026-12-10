@@ -41,7 +41,7 @@ APKs e chamam o script do papel escolhido):
 
 | Arquivo | Para quê |
 |---|---|
-| `modelos/central.json`, `modelos/central-linux.json` | Coleção de cenas do central (Windows e Linux); o script preenche webcam, mesa de som e pastas |
+| `modelos/central.json`, `modelos/central-linux.json` | Coleção de cenas do central (Windows e Linux); o script preenche webcam, mesa de som e pastas e ajusta pelo computador (processador, memória e placa de vídeo): **modo econômico** (≤ 4 núcleos ou ≤ 8 GB: stingers sem pré-carregar, câmeras plateia/cel2 fechadas fora de cena, preset x264 `ultrafast` no Windows) ou **modo completo** |
 | `modelos/comentarista.json`, `modelos/comentarista-linux.json` | Coleção de cenas dos notebooks; o script preenche webcam e microfone |
 | `modelos/batalhas.json` | Coleção do computador das batalhas no Windows (no Linux, o script monta a dele) |
 | `comum-linux.sh` | Funções usadas por `central-linux.sh` e `comentarista-linux.sh` |

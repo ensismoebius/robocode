@@ -29,6 +29,26 @@ instalar_obs() {
 	command -v obs >/dev/null 2>&1 || erro "A instalação do OBS não terminou."
 }
 
+# Ajuste pelo computador: define HW_DECODE, PRELOAD e FECHAR_RARAS (true/false) para a coleção do central.
+# Computador modesto (4 núcleos ou 8 GB): stingers sem pré-carregar e câmeras da plateia/cel2 fechadas fora de cena.
+detectar_maquina() {
+	local nucleos ram_kb ram_gb gpu=0 d
+	nucleos=$(nproc 2>/dev/null || echo 0)
+	ram_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+	ram_gb=$(( ${ram_kb:-0} / 1024 / 1024 ))
+	if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then gpu=1; fi
+	for d in /dev/dri/renderD*; do [ -e "$d" ] && gpu=1; done
+	HW_DECODE=false; [ "$gpu" = 1 ] && HW_DECODE=true
+	if { [ "$nucleos" -gt 0 ] && [ "$nucleos" -le 4 ]; } || { [ "$ram_kb" -gt 0 ] && [ "$ram_kb" -le 8500000 ]; }; then
+		PRELOAD=false; FECHAR_RARAS=true
+		ok "computador modesto ($nucleos threads, ~$ram_gb GB): modo econômico (stingers sem pré-carregar, câmeras da plateia/cel2 fechadas fora de cena)"
+	else
+		PRELOAD=true; FECHAR_RARAS=false
+		ok "computador folgado ($nucleos threads, ~$ram_gb GB): modo completo (stingers pré-carregadas, todas as câmeras sempre abertas)"
+	fi
+	[ "$gpu" = 1 ] || aviso "sem placa de vídeo para decodificar: o OBS vai decodificar as câmeras por software."
+}
+
 exigir_obs_fechado() {
 	if pgrep -x obs >/dev/null; then
 		erro "O OBS está aberto. Feche o OBS e rode de novo (ele não pode estar aberto enquanto é configurado)."

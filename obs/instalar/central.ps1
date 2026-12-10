@@ -282,6 +282,20 @@ elseif ($gpus -match "AMD|Radeon") { $codificador = "amd" }
 elseif ($gpus -match "Intel") { $codificador = "qsv" }
 Ok "Placa de vídeo: $gpus -> codificador '$codificador'"
 
+# Ajuste pelo computador: processador, memória e placa de vídeo decidem quanto o OBS carrega ao mesmo
+# tempo. Num notebook fraco (4 núcleos ou 8 GB), as câmeras que só aparecem em 2 cenas ficam fechadas
+# enquanto não são usadas e as stingers não são pré-carregadas na memória (queda por falta de memória).
+$nucleos = [int]((Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Measure-Object NumberOfLogicalProcessors -Sum).Sum)
+$ramGb = [math]::Round((Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory / 1GB, 1)
+$fraco = ($nucleos -gt 0 -and $nucleos -le 4) -or ($ramGb -gt 0 -and $ramGb -le 8)
+$decHw = [bool]($gpus -match "NVIDIA|AMD|Radeon|Intel")
+$ajHw = "$decHw".ToLower(); $ajPreload = "$(-not $fraco)".ToLower(); $ajFechar = "$fraco".ToLower()
+$presetX264 = if ($fraco) { "ultrafast" } else { "veryfast" }
+$cpuNome = (Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1).Name
+if ($fraco) { Ok "Computador modesto ($($cpuNome.Trim()), $nucleos threads, $ramGb GB): modo econômico (stingers sem pré-carregar, câmeras da plateia/cel2 fechadas quando fora de cena)" }
+else { Ok "Computador folgado ($nucleos threads, $ramGb GB): modo completo (stingers pré-carregadas, todas as câmeras sempre abertas)" }
+if (-not $decHw) { Aviso "Não achei placa de vídeo com decodificação própria: o OBS vai decodificar as câmeras por software." }
+
 $basic = @"
 [General]
 Name=$PERFIL
@@ -311,7 +325,7 @@ StreamEncoder=$codificador
 VBitrate=$TaxaKbps
 ABitrate=96
 UseAdvanced=false
-Preset=veryfast
+Preset=$presetX264
 StreamAudioEncoder=aac
 RecQuality=Stream
 RecFormat2=mkv
@@ -336,6 +350,7 @@ $urlObs = ([Uri](Join-Path $destino ".")).AbsoluteUri.TrimEnd("/")    # file:///
 $dirObs = $destino.Replace("\", "/")
 function Montar-Colecao([string]$cam, [string]$mesa) {
     $j = $textoModelo.Replace("__OBS_URL__", (Json-Texto $urlObs)).Replace("__OBS_DIR__", (Json-Texto $dirObs))
+    $j = $j.Replace('"__HW_DECODE__"', $ajHw).Replace('"__PRELOAD__"', $ajPreload).Replace('"__FECHAR_RARAS__"', $ajFechar)
     Gravar-Texto $arqColecao $j.Replace("__WEBCAM__", (Json-Texto $cam)).Replace("__MESA__", (Json-Texto $mesa))
 }
 # Primeiro palpite ("Nome:" = o OBS procura a webcam pelo nome); a conferência abaixo acerta
