@@ -36,19 +36,28 @@ Os três papéis funcionam tanto no Windows quanto no Linux. Quando o script
 precisa de permissão de administrador, o Windows mostra a janela de
 permissão (clique em **Sim**) e o Linux pede a senha do `sudo`.
 
+Os instaladores do comentarista e das batalhas perguntam o **IP do computador
+central** (Enter = `192.168.68.10`). No fim, todos **abrem o OBS por alguns
+segundos e conferem cada fonte**: a webcam manda imagem? a tela não fica preta?
+o microfone manda som? Ficam com o que funciona e mostram **OK** ou **XX** (em
+vermelho, com o que fazer). Deixe o headset ligado e a câmera destampada
+enquanto isso.
+
 Pode rodar de novo quando quiser: o instalador guarda uma cópia do que havia
 antes e não apaga a chave do YouTube nem a senha do controle remoto.
 
 ### Direto numa opção, sem menu
 
 ```powershell
-# Windows
-$env:ROBOCODE_OPCAO = "comentarista 1"; irm https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.ps1 | iex
+# Windows (ROBOCODE_SERVIDOR responde a pergunta do IP do central)
+$env:ROBOCODE_OPCAO = "comentarista 1"; $env:ROBOCODE_SERVIDOR = "192.168.68.10"; irm https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.ps1 | iex
 ```
 
 ```bash
 # Linux: central, comentarista 1, comentarista 2, batalhas ou baixar
 curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh | bash -s -- comentarista 1
+# o IP do central sem perguntar:
+curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh | bash -s -- comentarista 1 --servidor 192.168.68.10
 # opções a mais vão para o script do papel, por exemplo, notebook no cabo:
 curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh | bash -s -- comentarista 1 --latencia 200
 ```
@@ -62,6 +71,7 @@ curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar
 | Linux: `curl: command not found` | Instale o curl: `sudo apt install curl` (Ubuntu/Mint) ou `sudo pacman -S curl` (Arch) |
 | "Não consegui baixar os arquivos" | Confira a internet. Se o GitHub limitar a lista de arquivos, o instalador baixa o pacote completo sozinho (demora mais) |
 | Sem internet no computador | Leve a pasta `obs` num pendrive e rode o script direto: veja [`obs/instalar/LEIA-ME.md`](obs/instalar/LEIA-ME.md) |
+| Uma linha **XX** em vermelho no fim (câmera, tela ou microfone) | Faça o que a linha diz (destampar a câmera, fechar Teams/Zoom, ligar o headset) e rode o instalador de novo: ele testa tudo outra vez |
 
 ## O que tem aqui
 

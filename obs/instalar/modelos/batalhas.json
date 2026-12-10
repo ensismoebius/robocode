@@ -126,7 +126,8 @@
             "versioned_id": "monitor_capture",
             "settings": {
                 "capture_cursor": false,
-                "method": 0
+                "method": "__TELA_METODO__",
+                "monitor_id": "__TELA_ID__"
             },
             "mixers": 255,
             "sync": 0,

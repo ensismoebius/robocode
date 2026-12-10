@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Funções usadas por central-linux.sh e comentarista-linux.sh (não rode direto).
+# Funções usadas por central-linux.sh, comentarista-linux.sh e batalhas-linux.sh (não rode direto).
 
 passo() { printf '\n\033[33m==> %s\033[0m\n' "$1"; }
 ok() { printf '    \033[32mOK\033[0m  %s\n' "$1"; }
@@ -193,4 +193,57 @@ atalho() {
 		cp "$APPS/$arq" "$desk/$arq" && chmod +x "$desk/$arq"
 		command -v gio >/dev/null 2>&1 && gio set "$desk/$arq" metadata::trusted true 2>/dev/null || true
 	fi
+}
+
+# Pergunta o IP do computador central (Enter = o que está em SERVIDOR) e guarda em SERVIDOR.
+# Variável ROBOCODE_SERVIDOR: responde sem perguntar.
+perguntar_servidor() {
+	local r ip
+	while true; do
+		ip="$SERVIDOR"
+		if [ -n "${ROBOCODE_SERVIDOR:-}" ]; then
+			ip="$ROBOCODE_SERVIDOR"
+		else
+			read -r -p "IP do computador central (Enter = $SERVIDOR): " r || true
+			r="${r//[[:space:]]/}"
+			[ -n "$r" ] && ip="$r"
+		fi
+		if [[ "$ip" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] &&
+			[ "${BASH_REMATCH[1]}" -le 255 ] && [ "${BASH_REMATCH[2]}" -le 255 ] &&
+			[ "${BASH_REMATCH[3]}" -le 255 ] && [ "${BASH_REMATCH[4]}" -le 255 ]; then
+			SERVIDOR="$ip"; return
+		fi
+		[ -n "${ROBOCODE_SERVIDOR:-}" ] && erro "ROBOCODE_SERVIDOR='$ip' não é um IP."
+		aviso "'$ip' não é um IP (exemplo: 192.168.68.10)."
+	done
+}
+
+# A MediaMTX do central atende em TCP 8554 (RTSP). Se responder, o endereço está certo e a rede chega lá.
+testar_central() {
+	if timeout 3 bash -c "exec 3<>/dev/tcp/$1/8554" 2>/dev/null; then
+		ok "o central ($1) respondeu: a MediaMTX está aberta e a rede chega lá"
+	else
+		aviso "o central ($1) não respondeu agora. Normal se ele estiver desligado ou com a MediaMTX fechada; no dia, confira que este computador e o central estão na mesma rede."
+	fi
+}
+
+# Abre o OBS por alguns segundos e testa as fontes (conferir-fontes.py). Grava na coleção as que
+# funcionam. Uso: conferir_fontes PERFIL COLECAO SENHA 'LISTA_JSON_DAS_FONTES'
+# Devolve 0 (tudo certo), 1 (alguma obrigatória falhou) ou 2 (não deu para conferir).
+conferir_fontes() {
+	local py pedido r=0
+	# A regra desta casa: Python sempre do ~/.venv quando ele existe; senão, o do sistema (só a
+	# biblioteca padrão é usada, nada é instalado)
+	if [ -x "$HOME/.venv/bin/python" ]; then py="$HOME/.venv/bin/python"; else py=$(command -v python3 || true); fi
+	if [ -z "$py" ]; then aviso "sem python3: não deu para conferir as fontes. Abra o OBS e confira à mão."; return 2; fi
+	if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+		aviso "sem tela gráfica (rodando por SSH?): não deu para conferir as fontes. Rode no próprio computador."
+		return 2
+	fi
+	pedido=$(mktemp)
+	printf '{"perfil":"%s","colecao":"%s","cfg":"%s","senha":"%s","fontes":%s}\n' \
+		"$(json_texto "$1")" "$(json_texto "$2")" "$(json_texto "$CFG")" "$(json_texto "$3")" "$4" > "$pedido"
+	"$py" -I "$AQUI/conferir-fontes.py" "$pedido" || r=$?
+	rm -f "$pedido"
+	return "$r"
 }

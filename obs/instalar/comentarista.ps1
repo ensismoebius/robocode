@@ -8,12 +8,19 @@
     1. instala o OBS Studio (pede permissão de administrador só para isso);
     2. tira a economia de energia que derruba o Wi-Fi e impede o notebook de dormir;
     3. cria no OBS o perfil e a coleção "Comentarista": tela inteira, webcam no canto
-       superior esquerdo, microfone (headset), 1280x720 a 30 fps, envio por SRT;
-    4. cria na Área de Trabalho o atalho "TRANSMITIR COMENTARISTA N".
+       superior esquerdo, microfone (headset), 1280x720 a 30 fps, envio por SRT para o IP do
+       central (pergunta; Enter = 192.168.68.10);
+    4. libera a câmera e o microfone na privacidade do Windows, abre o OBS por cerca de um
+       minuto e testa a webcam, a tela e o microfone (conferir-fontes.ps1), ficando com os que
+       funcionam;
+    5. cria na Área de Trabalho o atalho "TRANSMITIR COMENTARISTA N".
 
 .PARAMETER LatenciaMs
   Latência do SRT. 600 no Wi-Fi (padrão); 200 se o notebook estiver no cabo. Use a mesma
   no computador das batalhas (batalhas-linux.sh --latencia), para a voz bater com a imagem.
+
+.PARAMETER Servidor
+  IP do computador central. Se não for informado, o script pergunta (Enter = 192.168.68.10).
 
 .PARAMETER Numero
   Número do comentarista: 1 (comenta o robô P1) ou 2 (comenta o robô P2). Define o nome da
@@ -22,7 +29,7 @@
 
 .EXAMPLE
   .\comentarista.ps1 -Numero 2
-  .\comentarista.ps1 -Numero 2 -Servidor 192.168.68.20 -Webcam "HD WebCam"
+  .\comentarista.ps1 -Numero 2 -Servidor 192.168.68.20 -Webcam "HD WebCam"   # câmera preferida
   .\comentarista.ps1 -Numero 1 -LatenciaMs 200      # notebook no cabo
 #>
 param(
@@ -47,6 +54,8 @@ $COLECAO = "Comentarista"
 function Passo([string]$t) { Write-Host ""; Write-Host "==> $t" -ForegroundColor Yellow }
 function Ok([string]$t) { Write-Host "    OK  $t" -ForegroundColor Green }
 function Aviso([string]$t) { Write-Host "    !!  $t" -ForegroundColor Magenta }
+
+. (Join-Path $PSScriptRoot "conferir-fontes.ps1")
 
 function Eh-Admin {
     $p = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -139,6 +148,8 @@ if ($EtapaAdmin) {
     try {
         Passo "Instalando o OBS Studio"; Instalar-OBS
         Passo "Ajustando a energia"; Ajustar-Energia
+        Firewall-OBSSoLocal $OBS_EXE
+        Passo "Liberando câmera e microfone no Windows"; Liberar-Privacidade -Maquina; Ok "Câmera e microfone liberados para o computador"
         exit 0
     } catch {
         Write-Host "ERRO: $($_.Exception.Message)" -ForegroundColor Red
@@ -156,6 +167,7 @@ while ($Numero -lt 1 -or $Numero -gt 2) {
     $r = Read-Host "Qual é o número deste comentarista (1 = robô P1, 2 = robô P2)?"
     [int]::TryParse($r, [ref]$Numero) | Out-Null
 }
+if (-not $PSBoundParameters.ContainsKey("Servidor")) { $Servidor = Perguntar-Servidor $Servidor }
 $nome = "coment$Numero"
 $lado = "P$Numero"     # comentarista 1 comenta o P1; comentarista 2, o P2
 Write-Host "Este notebook vai transmitir como '$nome' (lado $lado) para $Servidor."
@@ -164,6 +176,8 @@ if (-not $SemInstalar) {
     if (Eh-Admin) {
         Passo "Instalando o OBS Studio"; Instalar-OBS
         Passo "Ajustando a energia"; Ajustar-Energia
+        Firewall-OBSSoLocal $OBS_EXE
+        Liberar-Privacidade -Maquina
     } else {
         Passo "Pedindo permissão de administrador para instalar o OBS e ajustar a energia"
         $argsAdmin = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"", "-EtapaAdmin")
@@ -176,20 +190,18 @@ if (-not $SemInstalar) {
 if (-not (Test-Path $OBS_EXE)) { throw "O OBS Studio não está instalado em $OBS_EXE." }
 
 Passo "Fechando o OBS, se estiver aberto"
-$aberto = Get-Process obs64 -ErrorAction SilentlyContinue
-if ($aberto) { $aberto | Stop-Process -Force; Start-Sleep -Seconds 2; Ok "OBS fechado" } else { Ok "OBS não estava aberto" }
+$r = Fechar-OBS
+Ok $(if ($r -eq "fechado") { "OBS não estava aberto" } else { "OBS fechado" })
 
-Passo "Procurando a webcam e o microfone"
+Passo "Procurando a webcam"
+# Só uma pista: o nome que o Windows dá à câmera. A escolha final é feita testando no próprio OBS.
 if (-not $Webcam) {
     $cams = Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue |
         Where-Object { ($_.Class -eq "Camera" -or $_.Class -eq "Image") -and $_.Status -eq "OK" -and $_.FriendlyName -notmatch "\bIR\b|Infravermelho|Infrared" }
     $cam = $cams | Select-Object -First 1
     if ($cam) { $Webcam = $cam.FriendlyName }
 }
-if ($Webcam) { Ok "Webcam: $Webcam" } else { Aviso "Nenhuma webcam encontrada. Depois, no OBS: duplo clique em 'Câmera' e escolha a webcam." }
-if ($Microfone -eq "default") {
-    Ok "Microfone: o padrão do Windows. Deixe o headset como dispositivo de entrada padrão (Configurações > Sistema > Som)."
-} else { Ok "Microfone: $Microfone" }
+if ($Webcam) { Ok "O Windows mostra a webcam '$Webcam' (será testada no OBS)" } else { Aviso "O Windows não mostra nenhuma webcam; o OBS vai procurar mesmo assim." }
 
 Passo "Configurando o OBS (perfil e coleção '$PERFIL')"
 $cfg = Join-Path $env:APPDATA "obs-studio"
@@ -259,10 +271,16 @@ Ok "Envio: $url"
 
 $modelo = Join-Path $PSScriptRoot "modelos\comentarista.json"
 if (-not (Test-Path $modelo)) { throw "Não achei $modelo. Copie a pasta 'instalar' inteira, com a subpasta 'modelos'." }
-$json = [IO.File]::ReadAllText($modelo, [Text.Encoding]::UTF8)
-$idWebcam = if ($Webcam) { "${Webcam}:" } else { "" }   # "Nome:" = o OBS acha a webcam pelo nome
-$json = $json.Replace("__WEBCAM__", (Json-Texto $idWebcam)).Replace("__MIC__", (Json-Texto $Microfone))
-Gravar-Texto $arqColecao $json
+$textoModelo = [IO.File]::ReadAllText($modelo, [Text.Encoding]::UTF8)
+# Escreve a coleção com a câmera, o microfone e a tela escolhidos
+function Montar-Colecao([string]$cam, [string]$mic, [string]$tela, [int]$metodo) {
+    $j = $textoModelo.Replace("__WEBCAM__", (Json-Texto $cam)).Replace("__MIC__", (Json-Texto $mic))
+    $j = $j.Replace("__TELA_ID__", (Json-Texto $tela)).Replace('"__TELA_METODO__"', "$metodo")
+    Gravar-Texto $arqColecao $j
+}
+# Primeiro palpite ("Nome:" = o OBS procura a webcam pelo nome); a conferência abaixo acerta
+$escolha = @{ Cam = $(if ($Webcam) { "${Webcam}:" } else { "" }); Mic = $Microfone; Tela = "DUMMY"; Metodo = 0 }
+Montar-Colecao $escolha.Cam $escolha.Mic $escolha.Tela $escolha.Metodo
 Ok "Coleção: tela inteira, webcam no canto superior esquerdo (480x360), microfone"
 
 # Abre direto no perfil e na coleção certos e não mostra o assistente da primeira vez
@@ -278,6 +296,28 @@ Definir-Ini $userIni "Basic" "SceneCollectionFile" "$COLECAO.json"
 Definir-Ini (Join-Path $cfg "global.ini") "General" "ProcessPriority" "AboveNormal"
 Ok "OBS vai abrir no perfil '$PERFIL'"
 
+Passo "Conferindo a webcam, a tela e o microfone no OBS"
+Liberar-Privacidade
+Ok "Câmera e microfone liberados para programas da área de trabalho (privacidade do Windows)"
+Write-Host "    O OBS vai abrir sozinho por cerca de um minuto. Não mexa nele; fale normalmente perto do"
+Write-Host "    microfone (o headset ligado) e deixe a câmera destampada."
+$fontes = @(
+    @{ Nome = "Câmera"; Tipo = "camera"; Preferir = $(if ($Webcam) { [regex]::Escape($Webcam) } else { "" }) },
+    @{ Nome = "Tela"; Tipo = "tela" },
+    @{ Nome = "Microfone"; Tipo = "microfone"; Valor = $Microfone }
+)
+$res = Conferir-Fontes -Exe $OBS_EXE -Perfil $PERFIL -Colecao $COLECAO -Cfg $cfg -Fontes $fontes
+if ($res) {
+    if ($res["Câmera"].Valor) { $escolha.Cam = $res["Câmera"].Valor }
+    if ($res["Microfone"].Valor) { $escolha.Mic = $res["Microfone"].Valor }
+    if ($res["Tela"].Ok) { $escolha.Tela = $res["Tela"].Monitor; $escolha.Metodo = $res["Tela"].Metodo }
+    Montar-Colecao $escolha.Cam $escolha.Mic $escolha.Tela $escolha.Metodo
+}
+$tudoOk = Mostrar-Conferencia $res $fontes
+
+Passo "Conferindo o caminho até o central"
+Testar-Central $Servidor
+
 Passo "Criando os atalhos na Área de Trabalho"
 $shell = New-Object -ComObject WScript.Shell
 $desk = [Environment]::GetFolderPath("Desktop")
@@ -291,13 +331,14 @@ $at.Save()
 Ok "Atalho 'TRANSMITIR COMENTARISTA $Numero' (abre o OBS e já transmite)"
 
 Write-Host ""
-Write-Host "=== Pronto! ===" -ForegroundColor Cyan
+if ($tudoOk) { Write-Host "=== Pronto! Webcam, tela e microfone conferidos. ===" -ForegroundColor Cyan }
+else {
+    Write-Host "=== Instalado, mas algo acima ficou em vermelho (XX). ===" -ForegroundColor Red
+    Write-Host "Resolva o que a linha diz e rode o instalador de novo: ele testa tudo outra vez."
+}
 Write-Host "No dia: notebook na tomada, Wi-Fi 'Dedanha', headset ligado, e duplo clique em"
 Write-Host "'TRANSMITIR COMENTARISTA $Numero'. Não feche o OBS até o fim (pode minimizar)."
 Write-Host ""
-Write-Host "Confira agora, abrindo o OBS pelo atalho:"
-Write-Host "  - a tela aparece inteira e o rosto no canto de cima à esquerda;"
-Write-Host "  - a barra do 'Microfone' se mexe quando você fala (e a da 'Câmera' não);"
-Write-Host "  - no rodapé aparece o tempo de transmissão com um quadradinho verde."
-Write-Host "Se a câmera ficar preta: duplo clique em 'Câmera' e escolha a webcam."
+Write-Host "Ao abrir pelo atalho, no rodapé do OBS aparece o tempo de transmissão com um quadradinho verde."
+Write-Host "Se trocar de webcam ou de headset, rode o instalador de novo."
 Write-Host "Se o envio falhar: Configurações > Saída > Codificador de vídeo > 'Software (x264)'."

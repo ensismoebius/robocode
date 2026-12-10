@@ -9,9 +9,12 @@
 #
 # O que faz:
 #   1. instala o OBS Studio, se faltar;
-#   2. cria no OBS o perfil e a coleção "Comentarista": tela inteira, webcam no canto superior
+#   2. pergunta o IP do computador central (Enter = 192.168.68.10; ou --servidor);
+#   3. cria no OBS o perfil e a coleção "Comentarista": tela inteira, webcam no canto superior
 #      esquerdo (480x360), microfone, 1280x720 a 30 fps, 3000 kbps, envio SRT para coment1 ou coment2;
-#   3. cria o atalho "Robocode · Transmitir comentarista N", que abre o OBS e já transmite
+#   4. abre o OBS por cerca de um minuto e testa a webcam, a tela e o microfone (conferir-fontes.py),
+#      ficando com os que funcionam (no Wayland, é aqui que o sistema pergunta qual tela compartilhar);
+#   5. cria o atalho "Robocode · Transmitir comentarista N", que abre o OBS e já transmite
 #      (e impede o notebook de dormir enquanto ele está aberto).
 set -euo pipefail
 
@@ -23,17 +26,18 @@ TAXA=3000
 WEBCAM=""
 MICROFONE="default"
 SEM_SISTEMA=0
+SERVIDOR_DADO=0
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--numero) NUMERO="$2"; shift 2 ;;
-		--servidor) SERVIDOR="$2"; shift 2 ;;
+		--servidor) SERVIDOR="$2"; SERVIDOR_DADO=1; shift 2 ;;
 		--porta) PORTA="$2"; shift 2 ;;
 		--latencia) LATENCIA_MS="$2"; shift 2 ;;
 		--taxa) TAXA="$2"; shift 2 ;;
 		--webcam) WEBCAM="$2"; shift 2 ;;
 		--microfone) MICROFONE="$2"; shift 2 ;;
 		--sem-sistema) SEM_SISTEMA=1; shift ;;
-		-h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+		-h|--help) sed -n '2,19p' "$0"; exit 0 ;;
 		*) echo "Opção desconhecida: $1 (use --help)"; exit 1 ;;
 	esac
 done
@@ -48,6 +52,7 @@ printf '\033[36m=== Robocode · preparar notebook de COMENTARISTA (Linux) ===\03
 while [ "$NUMERO" != 1 ] && [ "$NUMERO" != 2 ]; do
 	read -r -p "Qual é o número deste comentarista (1 = robô P1, 2 = robô P2)? " NUMERO
 done
+[ "$SERVIDOR_DADO" = 1 ] || perguntar_servidor
 NOME="coment$NUMERO"
 echo "Este notebook vai transmitir como '$NOME' (lado P$NUMERO) para $SERVIDOR."
 
@@ -55,12 +60,10 @@ passo "OBS Studio"
 instalar_obs
 exigir_obs_fechado
 
-passo "Webcam e microfone"
+passo "Webcam"
+# Só uma pista; a escolha final é feita testando no próprio OBS
 [ -n "$WEBCAM" ] || WEBCAM=$(achar_webcam)
-if [ -n "$WEBCAM" ]; then ok "webcam: $WEBCAM"; else aviso "nenhuma webcam encontrada. Depois, no OBS: duplo clique em 'Câmera' e escolha a webcam."; fi
-if [ "$MICROFONE" = default ]; then
-	ok "microfone: o padrão do sistema. Deixe o headset como entrada padrão nas configurações de som."
-else ok "microfone: $MICROFONE"; fi
+if [ -n "$WEBCAM" ]; then ok "webcam provável: $WEBCAM (será testada no OBS)"; else aviso "nenhuma webcam à vista; o OBS vai procurar mesmo assim."; fi
 
 passo "OBS: perfil e coleção '$PERFIL'"
 detectar_codificador
@@ -102,6 +105,16 @@ definir_ini "$CFG/user.ini" Basic ProfileDir "$PERFIL"
 definir_ini "$CFG/user.ini" Basic SceneCollection "$COLECAO"
 definir_ini "$CFG/user.ini" Basic SceneCollectionFile "$COLECAO.json"
 
+passo "Conferindo a webcam, a tela e o microfone no OBS"
+echo "    O OBS vai abrir sozinho por cerca de um minuto. Não mexa nele; fale normalmente perto do"
+echo "    microfone (o headset ligado) e deixe a câmera destampada."
+TUDO_OK=1
+conferir_fontes "$PERFIL" "$COLECAO" "" "$(printf '[{"nome":"Câmera","tipo":"camera","preferir":"%s"},{"nome":"Tela","tipo":"tela"},{"nome":"Microfone","tipo":"microfone","valor":"%s"}]' \
+	"$(json_texto "$WEBCAM")" "$(json_texto "$MICROFONE")")" || TUDO_OK=0
+
+passo "Caminho até o central"
+testar_central "$SERVIDOR"
+
 passo "Atalho"
 atalho "robocode-comentarista-$NUMERO.desktop" "Robocode · Transmitir comentarista $NUMERO" \
 	"Abre o OBS e já transmite como $NOME" \
@@ -113,13 +126,11 @@ if grep -qE "dev wl" <<<"$(ip route get "$SERVIDOR" 2>/dev/null || true)"; then
 fi
 
 echo
-printf '\033[36m=== Pronto! ===\033[0m\n'
+if [ "$TUDO_OK" = 1 ]; then printf '\033[36m=== Pronto! Webcam, tela e microfone conferidos. ===\033[0m\n'
+else
+	printf '\033[31m=== Instalado, mas algo acima ficou em vermelho (XX) ou não foi conferido. ===\033[0m\n'
+	echo "Resolva o que a linha diz e rode o instalador de novo: ele testa tudo outra vez."
+fi
 echo "No dia: notebook na tomada, no cabo (ou Wi-Fi 'Dedanha'), headset ligado, e abra"
-echo "'Robocode · Transmitir comentarista $NUMERO'. Na primeira vez, o sistema pergunta qual tela"
-echo "compartilhar. Não feche o OBS até o fim (pode minimizar)."
-echo
-echo "Confira agora, abrindo o OBS pelo atalho:"
-echo "  - a tela aparece inteira e o rosto no canto de cima à esquerda;"
-echo "  - a barra do 'Microfone' se mexe quando você fala;"
-echo "  - no rodapé aparece o tempo de transmissão com um quadradinho verde."
-echo "Se a câmera ficar preta: duplo clique em 'Câmera' e escolha a webcam."
+echo "'Robocode · Transmitir comentarista $NUMERO'. Não feche o OBS até o fim (pode minimizar)."
+echo "Se trocar de webcam ou de headset, rode o instalador de novo."

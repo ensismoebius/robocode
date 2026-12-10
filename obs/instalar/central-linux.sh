@@ -101,7 +101,7 @@ fi
 
 passo "Webcam (câmera geral) e mesa de som"
 [ -n "$WEBCAM" ] || WEBCAM=$(achar_webcam)
-if [ -n "$WEBCAM" ]; then ok "câmera geral: $WEBCAM"; else aviso "nenhuma webcam encontrada. Depois, no OBS: cena CÂMERA GERAL > duplo clique em 'CAM geral'."; fi
+if [ -n "$WEBCAM" ]; then ok "webcam provável: $WEBCAM (será testada no OBS)"; else aviso "nenhuma webcam à vista; o OBS vai procurar mesmo assim."; fi
 if [ "$MESA" = default ]; then ok "mesa de som: a entrada de áudio padrão do sistema (deixe a mesa USB como padrão)"; else ok "mesa de som: $MESA"; fi
 
 passo "OBS: perfil e coleção '$PERFIL'"
@@ -165,6 +165,13 @@ mkdir -p "$(dirname "$ARQ_WS")"
 printf '{"alerts_enabled":false,"auth_required":true,"first_load":false,"server_enabled":true,"server_password":"%s","server_port":4455}\n' "$SENHA" > "$ARQ_WS"
 ok "controle remoto do OBS ligado (porta 4455, com senha)"
 
+passo "Conferindo a câmera geral, a mesa de som e as telas no OBS"
+echo "    O OBS vai abrir sozinho por alguns segundos. Deixe a mesa de som ligada, com algum microfone"
+echo "    aberto, e a câmera geral destampada."
+TUDO_OK=1
+conferir_fontes "$PERFIL" "$COLECAO" "$SENHA" "$(printf '[{"nome":"CAM geral","tipo":"camera","preferir":"%s"},{"nome":"Mesa de som","tipo":"microfone","valor":"%s","so_este":true,"opcional":true},{"nome":"Abertura","tipo":"pagina"}]' \
+	"$(json_texto "$WEBCAM")" "$(json_texto "$MESA")")" || TUDO_OK=0
+
 passo "Atalhos"
 ARGS_MTX=""; [ -n "$MTX_YML" ] && ARGS_MTX=" \"$MTX_YML\""
 if [ "$MTX_SERVICO" = 1 ]; then
@@ -183,7 +190,11 @@ ok "'Robocode · OBS central'"
 
 IP=$(meu_ip)
 echo
-printf '\033[36m=== Pronto! ===\033[0m\n'
+if [ "$TUDO_OK" = 1 ]; then printf '\033[36m=== Pronto! Câmera geral e telas conferidas. ===\033[0m\n'
+else
+	printf '\033[31m=== Instalado, mas algo acima ficou em vermelho (XX) ou não foi conferido. ===\033[0m\n'
+	echo "Resolva o que a linha diz e rode o instalador de novo: ele testa tudo outra vez."
+fi
 echo "Endereço deste computador: $IP"
 [ "$IP" = 192.168.68.10 ] || printf '    \033[33m!!  No evento o central precisa ter 192.168.68.10: reserve no roteador (tutorial, seção 2.4).\033[0m\n'
 echo "Celulares, notebooks e o computador das batalhas precisam enviar para esse endereço."
@@ -192,7 +203,6 @@ echo "Falta fazer, uma vez:"
 echo "  1. Abra 'Robocode · MediaMTX' no menu (ou saia e entre de novo no sistema: ele abre sozinho)."
 echo "  2. Abra 'Robocode · OBS central' > Configurações > Transmissão > cole a chave do YouTube."
 echo "  3. Confira as cenas: as câmeras aparecem quando cada aparelho começar a transmitir."
-echo "Se a câmera geral ficar preta: cena CÂMERA GERAL > duplo clique em 'CAM geral' > escolha a webcam."
 echo
 printf '\033[36mControle pelo celular (app OBS Blade, no Wi-Fi do roteador: Dedanha ou ROBOCODE-MOVEL):\033[0m\n'
 echo "  endereço: $IP   porta: 4455   senha: $SENHA"

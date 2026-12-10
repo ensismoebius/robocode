@@ -8,8 +8,14 @@
     1. instala o OBS Studio (pede permissão de administrador só para isso);
     2. impede o computador de dormir na tomada;
     3. cria no OBS o perfil e a coleção "Batalhas": a tela inteira e o som do computador,
-       1920x1080 a 30 fps, 8000 kbps, envio por SRT com o nome "batalha";
-    4. cria na Área de Trabalho o atalho "TRANSMITIR BATALHAS".
+       1920x1080 a 30 fps, 8000 kbps, envio por SRT com o nome "batalha" para o IP do central
+       (pergunta; Enter = 192.168.68.10);
+    4. abre o OBS por alguns segundos e testa a tela e o som do computador (toca um tom curto),
+       ficando com o método de captura que funciona (conferir-fontes.ps1);
+    5. cria na Área de Trabalho o atalho "TRANSMITIR BATALHAS".
+
+.PARAMETER Servidor
+  IP do computador central. Se não for informado, o script pergunta (Enter = 192.168.68.10).
 
 .PARAMETER LatenciaMs
   Latência do SRT. Use a mesma dos notebooks dos comentaristas (600 com eles no Wi-Fi; 200 com
@@ -39,6 +45,8 @@ $COLECAO = "Batalhas"
 function Passo([string]$t) { Write-Host ""; Write-Host "==> $t" -ForegroundColor Yellow }
 function Ok([string]$t) { Write-Host "    OK  $t" -ForegroundColor Green }
 function Aviso([string]$t) { Write-Host "    !!  $t" -ForegroundColor Magenta }
+
+. (Join-Path $PSScriptRoot "conferir-fontes.ps1")
 
 function Eh-Admin {
     $p = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -131,6 +139,7 @@ if ($EtapaAdmin) {
     try {
         Passo "Instalando o OBS Studio"; Instalar-OBS
         Passo "Ajustando a energia"; Ajustar-Energia
+        Firewall-OBSSoLocal $OBS_EXE
         exit 0
     } catch {
         Write-Host "ERRO: $($_.Exception.Message)" -ForegroundColor Red
@@ -144,6 +153,7 @@ if ($EtapaAdmin) {
 # ---------------------------------------------------------------------------
 Write-Host "=== Robocode · preparar o computador das BATALHAS (Windows) ===" -ForegroundColor Cyan
 
+if (-not $PSBoundParameters.ContainsKey("Servidor")) { $Servidor = Perguntar-Servidor $Servidor }
 $nome = "batalha"
 Write-Host "Este computador vai enviar a tela e o som como '$nome' para $Servidor."
 
@@ -151,6 +161,7 @@ if (-not $SemInstalar) {
     if (Eh-Admin) {
         Passo "Instalando o OBS Studio"; Instalar-OBS
         Passo "Ajustando a energia"; Ajustar-Energia
+        Firewall-OBSSoLocal $OBS_EXE
     } else {
         Passo "Pedindo permissão de administrador para instalar o OBS e ajustar a energia"
         $argsAdmin = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"", "-EtapaAdmin")
@@ -163,8 +174,8 @@ if (-not $SemInstalar) {
 if (-not (Test-Path $OBS_EXE)) { throw "O OBS Studio não está instalado em $OBS_EXE." }
 
 Passo "Fechando o OBS, se estiver aberto"
-$aberto = Get-Process obs64 -ErrorAction SilentlyContinue
-if ($aberto) { $aberto | Stop-Process -Force; Start-Sleep -Seconds 2; Ok "OBS fechado" } else { Ok "OBS não estava aberto" }
+$r = Fechar-OBS
+Ok $(if ($r -eq "fechado") { "OBS não estava aberto" } else { "OBS fechado" })
 
 Passo "Configurando o OBS (perfil e coleção '$PERFIL')"
 $cfg = Join-Path $env:APPDATA "obs-studio"
@@ -234,8 +245,11 @@ Ok "Envio: $url"
 
 $modelo = Join-Path $PSScriptRoot "modelos\batalhas.json"
 if (-not (Test-Path $modelo)) { throw "Não achei $modelo. Copie a pasta 'instalar' inteira, com a subpasta 'modelos'." }
-$json = [IO.File]::ReadAllText($modelo, [Text.Encoding]::UTF8)
-Gravar-Texto $arqColecao $json
+$textoModelo = [IO.File]::ReadAllText($modelo, [Text.Encoding]::UTF8)
+function Montar-Colecao([string]$tela, [int]$metodo) {
+    Gravar-Texto $arqColecao $textoModelo.Replace("__TELA_ID__", (Json-Texto $tela)).Replace('"__TELA_METODO__"', "$metodo")
+}
+Montar-Colecao "DUMMY" 0      # a tela principal, método automático; a conferência abaixo acerta
 Ok "Coleção: a tela inteira (a principal) e o som do computador"
 
 # Abre direto no perfil e na coleção certos e não mostra o assistente da primeira vez
@@ -250,6 +264,19 @@ Definir-Ini $userIni "Basic" "SceneCollectionFile" "$COLECAO.json"
 # ("Alta" pode piorar o som). Fica no global.ini, que vale para todos os perfis.
 Definir-Ini (Join-Path $cfg "global.ini") "General" "ProcessPriority" "AboveNormal"
 Ok "OBS vai abrir no perfil '$PERFIL'"
+
+Passo "Conferindo a tela e o som do computador no OBS"
+Write-Host "    O OBS vai abrir sozinho por alguns segundos e um tom curto vai tocar nas caixas de som."
+$fontes = @(
+    @{ Nome = "Tela das batalhas"; Tipo = "tela" },
+    @{ Nome = "Som do computador"; Tipo = "som-pc" }
+)
+$res = Conferir-Fontes -Exe $OBS_EXE -Perfil $PERFIL -Colecao $COLECAO -Cfg $cfg -Fontes $fontes
+if ($res -and $res["Tela das batalhas"].Ok) { Montar-Colecao $res["Tela das batalhas"].Monitor $res["Tela das batalhas"].Metodo }
+$tudoOk = Mostrar-Conferencia $res $fontes
+
+Passo "Conferindo o caminho até o central"
+Testar-Central $Servidor
 
 Passo "Criando os atalhos na Área de Trabalho"
 $shell = New-Object -ComObject WScript.Shell
@@ -268,7 +295,11 @@ if ((Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IP
 }
 
 Write-Host ""
-Write-Host "=== Pronto! ===" -ForegroundColor Cyan
+if ($tudoOk) { Write-Host "=== Pronto! Tela e som conferidos. ===" -ForegroundColor Cyan }
+else {
+    Write-Host "=== Instalado, mas algo acima ficou em vermelho (XX). ===" -ForegroundColor Red
+    Write-Host "Resolva o que a linha diz e rode o instalador de novo: ele testa tudo outra vez."
+}
 Write-Host "Abra o programa do campeonato e dê duplo clique em 'TRANSMITIR BATALHAS'."
 Write-Host "Não feche o OBS até o fim (pode minimizar). No central, a câmera '$nome' aparece na cena CAMPEONATO."
 Write-Host ""

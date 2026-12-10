@@ -9,10 +9,12 @@
 #
 # O que faz:
 #   1. instala o OBS Studio, se faltar (pacman ou apt);
-#   2. cria no OBS o perfil e a coleção "Batalhas" (não mexe nos outros perfis):
+#   2. pergunta o IP do computador central (Enter = 192.168.68.10; ou --servidor);
+#   3. cria no OBS o perfil e a coleção "Batalhas" (não mexe nos outros perfis):
 #      captura da tela + som do computador, 1920x1080 a 30 fps, envio SRT para o central;
-#   3. usa a placa de vídeo para codificar (VAAPI) quando ela aceita H.264; senão, x264;
-#   4. cria o atalho "Robocode · Transmitir batalhas" no menu de aplicativos.
+#   4. usa a placa de vídeo para codificar (VAAPI) quando ela aceita H.264; senão, x264;
+#   5. abre o OBS por alguns segundos e testa a tela e o som (toca um tom curto) (conferir-fontes.py);
+#   6. cria o atalho "Robocode · Transmitir batalhas" no menu de aplicativos.
 set -euo pipefail
 
 SERVIDOR="192.168.68.10"
@@ -20,30 +22,29 @@ PORTA=8890
 NOME="batalha"
 TAXA=8000
 LATENCIA_MS=600   # a mesma dos comentaristas: a voz deles bate com a imagem da batalha
+SERVIDOR_DADO=0
 
 while [ $# -gt 0 ]; do
 	case "$1" in
-		--servidor) SERVIDOR="$2"; shift 2 ;;
+		--servidor) SERVIDOR="$2"; SERVIDOR_DADO=1; shift 2 ;;
 		--porta) PORTA="$2"; shift 2 ;;
 		--nome) NOME="$2"; shift 2 ;;
 		--taxa) TAXA="$2"; shift 2 ;;
 		--latencia) LATENCIA_MS="$2"; shift 2 ;;
-		-h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+		-h|--help) sed -n '2,17p' "$0"; exit 0 ;;
 		*) echo "Opção desconhecida: $1 (use --help)"; exit 1 ;;
 	esac
 done
 
-passo() { printf '\n\033[33m==> %s\033[0m\n' "$1"; }
-ok() { printf '    \033[32mOK\033[0m  %s\n' "$1"; }
-aviso() { printf '    \033[35m!!\033[0m  %s\n' "$1"; }
-
-CFG="${XDG_CONFIG_HOME:-$HOME/.config}/obs-studio"
+AQUI=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=comum-linux.sh
+. "$AQUI/comum-linux.sh"     # passo, ok, aviso, CFG, CARIMBO, perguntar_servidor, conferir_fontes...
 PERFIL="Batalhas"
 COLECAO="Batalhas"
-CARIMBO=$(date +%Y%m%d-%H%M%S)
 novo_uuid() { cat /proc/sys/kernel/random/uuid; }
 
 echo "=== Robocode · preparar o computador das BATALHAS ==="
+[ "$SERVIDOR_DADO" = 1 ] || perguntar_servidor
 echo "Vai enviar a tela e o som para srt://$SERVIDOR:$PORTA (nome '$NOME')."
 
 passo "OBS Studio"
@@ -203,12 +204,21 @@ cat > "$ARQ_COLECAO" <<EOF
     ]
 }
 EOF
-ok "tela inteira (o sistema pergunta qual tela na primeira vez) e som do computador"
+ok "tela inteira e som do computador"
 
 # OBS recém-instalado: pula o assistente da primeira vez
 if [ ! -f "$CFG/user.ini" ] && [ ! -f "$CFG/global.ini" ]; then
 	printf '[General]\nFirstRun=true\n' > "$CFG/user.ini"
 fi
+
+passo "Conferindo a tela e o som do computador no OBS"
+echo "    O OBS vai abrir sozinho por alguns segundos e um tom curto vai tocar nas caixas de som."
+TUDO_OK=1
+conferir_fontes "$PERFIL" "$COLECAO" "" \
+	'[{"nome":"Tela das batalhas","tipo":"tela"},{"nome":"Som do computador","tipo":"som-pc"}]' || TUDO_OK=0
+
+passo "Caminho até o central"
+testar_central "$SERVIDOR"
 
 passo "Atalho no menu de aplicativos"
 mkdir -p "$HOME/.local/share/applications"
@@ -232,7 +242,10 @@ if pgrep -x mediamtx >/dev/null; then
 fi
 
 echo
-echo "=== Pronto! ==="
-echo "Abra 'Robocode · Transmitir batalhas' no menu. Na primeira vez, o sistema pergunta qual"
-echo "tela compartilhar: escolha a do programa do campeonato (a do projetor)."
+if [ "$TUDO_OK" = 1 ]; then printf '\033[36m=== Pronto! Tela e som conferidos. ===\033[0m\n'
+else
+	printf '\033[31m=== Instalado, mas algo acima ficou em vermelho (XX) ou não foi conferido. ===\033[0m\n'
+	echo "Resolva o que a linha diz e rode o instalador de novo: ele testa tudo outra vez."
+fi
+echo "Abra 'Robocode · Transmitir batalhas' no menu."
 echo "No computador central, a câmera '$NOME' aparece na cena CAMPEONATO."

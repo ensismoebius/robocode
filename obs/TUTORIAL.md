@@ -298,7 +298,8 @@ flowchart LR
     B --> C["Impede o computador<br>de dormir"]
     C --> D["Copia a pasta obs para<br>C:\Users\você\obs"]
     D --> E["Cria no OBS o perfil<br>e a coleção Robocode"]
-    E --> F["Atalhos MediaMTX<br>e OBS ROBOCODE"]
+    E --> T["Abre o OBS e testa a câmera geral,<br>a mesa de som e as telas"]
+    T --> F["Atalhos MediaMTX<br>e OBS ROBOCODE"]
 ```
 
 - O **MediaMTX** fica em `C:\MediaMTX` e passa a **abrir sozinho** quando o
@@ -308,6 +309,11 @@ flowchart LR
 - Para o som não cortar e a imagem não travar, o OBS fica com prioridade
   **acima do normal**, **baixa a taxa de bits sozinho** quando a internet
   aperta e lê as câmeras do MediaMTX **por TCP** (seção 3.5).
+- **O script confere se tudo funciona** (seção 5.2, "Como o script confere as
+  fontes"): abre o OBS por alguns segundos e testa a **câmera geral** (chega
+  imagem?), a **mesa de som** (chega som? deixe-a ligada, com um microfone
+  aberto) e a tela da **abertura**. O que funcionou aparece com **OK**; o que
+  não funcionou, em vermelho com **XX** e o que fazer.
 - A webcam USB e a mesa de som são procuradas sozinhas. Para escolher outras:
   abra o PowerShell na pasta `obs\instalar` e rode, por exemplo,
   `.\central.ps1 -Webcam "USB2.0 PC CAMERA" -MesaDeSom "USB Audio CODEC"`.
@@ -449,18 +455,23 @@ envia a tela e o som do mesmo jeito (atalho **TRANSMITIR BATALHAS**).
 
 O script:
 - instala o OBS Studio, se faltar;
+- pergunta o **IP do computador central**: aperte Enter para `192.168.68.10`;
 - cria no OBS o perfil e a coleção **Batalhas** (não mexe nos outros perfis):
   a tela inteira e o som do computador (mono), **1920x1080 a 30 fps, 8000 kbps**,
   enviados para o central com o nome `batalha`;
 - codifica com a placa de vídeo (VAAPI) quando ela aceita; se não, usa o
   processador (x264). Para o teste da placa ele usa o `vainfo` (pacote
   `libva-utils`);
+- **abre o OBS por alguns segundos e confere** a tela (chega imagem?) e o som
+  do computador (toca um tom curto e vê se ele chega ao OBS). No Linux com
+  Wayland, é nessa hora que o sistema pergunta **qual tela compartilhar**:
+  escolha a do projetor (a do programa do campeonato) e marque para lembrar;
 - cria no menu de aplicativos o atalho **Robocode · Transmitir batalhas**.
 
 O envio usa latência SRT de **600 ms**, a mesma dos notebooks dos
 comentaristas, para a voz deles bater com a imagem da batalha (seção 7.3).
 
-Opções: `--servidor IP` (se o central não for `192.168.68.10`), `--taxa 6000`
+Opções: `--servidor IP` (responde a pergunta do IP), `--taxa 6000`
 (se a rede reclamar) e `--latencia 200` (só se os notebooks dos comentaristas
 estiverem no cabo).
 
@@ -468,8 +479,8 @@ estiverem no cabo).
 
 1. Abra o programa do campeonato no projetor.
 2. Abra **Robocode · Transmitir batalhas** no menu. O OBS abre e já começa a enviar.
-3. O sistema pergunta **qual tela compartilhar**: escolha a do projetor (a do
-   programa do campeonato) e confirme. Nas próximas vezes ele lembra.
+3. A tela já foi escolhida na instalação. Se o sistema perguntar de novo
+   **qual tela compartilhar**, escolha a do projetor e confirme.
 4. No central, a cena **CAMPEONATO** passa a mostrar a tela das batalhas, e a
    janela do MediaMTX mostra `is publishing to path 'batalha'`.
 
@@ -542,8 +553,14 @@ da Lívia). Notebook com Linux: use o comando do Linux (seção 0), que roda o
    com a subpasta `modelos`).
 2. Dê **duplo clique** em **`INSTALAR-COMENTARISTA.bat`**.
 3. Digite o **número** do comentarista (**1** no notebook da Maria, **2** no da Lívia) e aperte Enter.
-4. Quando o Windows pedir permissão de administrador, clique em **Sim**.
-5. Espere a mensagem **=== Pronto! ===**.
+4. O script pergunta o **IP do computador central**: aperte Enter para
+   `192.168.68.10` (ou digite outro, se o central estiver em outro endereço).
+5. Quando o Windows pedir permissão de administrador, clique em **Sim**.
+6. Com o **headset ligado** e a **câmera destampada**, espere: o OBS abre
+   sozinho por cerca de um minuto para conferir tudo. Não mexa nele e fale
+   normalmente perto do microfone.
+7. Espere a mensagem **=== Pronto! ... conferidos ===**. Se aparecer alguma
+   linha **XX** em vermelho, faça o que ela diz e rode o instalador de novo.
 
 O script:
 - instala o OBS Studio;
@@ -559,8 +576,38 @@ O script:
 - usa o codificador da placa de vídeo (NVIDIA, AMD ou Intel). Se ele não
   servir, o OBS volta sozinho para o x264;
 - **não pega o som do notebook** (notificações, vídeos): só o headset;
+- libera a câmera e o microfone na **privacidade do Windows** ("permitir que
+  aplicativos da área de trabalho acessem a câmera/o microfone"): sem isso o OBS
+  enxerga a câmera, mas não recebe imagem;
+- **abre o OBS e confere a webcam, a tela e o microfone** (veja abaixo);
+- testa se o central responde no IP informado (se o central estiver desligado,
+  só avisa);
 - cria na Área de Trabalho o atalho **TRANSMITIR COMENTARISTA N**, que abre o
   OBS **e já começa a transmitir**.
+
+**Como o script confere as fontes.** O nome da webcam que o Windows mostra nem
+sempre é o que o OBS enxerga, e em notebooks com duas placas de vídeo a captura
+da tela costuma sair preta. Por isso o script não só escreve a configuração:
+ele abre o OBS, pergunta a ele quais câmeras, telas e microfones existem e
+testa cada um, ficando com o primeiro que funciona.
+
+```mermaid
+flowchart TD
+    A["Abre o OBS por alguns segundos"] --> C["Câmera: testa cada webcam<br>até uma mandar imagem"]
+    C --> T["Tela: testa cada método de captura<br>até a imagem não ficar preta"]
+    T -->|"todos pretos"| G["Põe o OBS na placa de vídeo<br>integrada e testa de novo"]
+    T --> M["Microfone: mede se chega som<br>(o padrão do Windows primeiro)"]
+    G --> M
+    M --> S["Fecha o OBS e grava na coleção<br>o que funcionou"]
+    S --> R["Mostra OK ou XX para cada fonte"]
+```
+
+Uma foto de uma fonte conta como imagem quando pelo menos 2% dela está acesa
+(o cursor do mouse sozinho não basta). O microfone conta quando manda algum
+som, mesmo o chiado da sala: um microfone desligado manda silêncio absoluto.
+Durante o teste o obs-websocket fica ligado só por alguns segundos, com uma
+senha aleatória, e o script cria uma regra no Firewall para o OBS não receber
+conexões da rede (ele só envia), o que também evita a pergunta do Windows.
 
 Se a conta do notebook não for de administrador, tudo bem: a senha de
 administrador é pedida só para instalar, e o OBS é configurado na conta de
@@ -587,7 +634,8 @@ Com o MediaMTX aberto no central:
 
 | O que aparece | O que fazer |
 |---|---|
-| A câmera fica preta | No OBS do notebook, duplo clique em **Câmera** → escolha a webcam → OK. |
+| A câmera fica preta | Rode o instalador de novo (ele testa e escolhe a webcam que manda imagem) e leia a linha da **Câmera**. Câmera com tampa ou botão de privacidade? Teams, Zoom ou o app Câmera abertos? |
+| A tela fica preta | Rode o instalador de novo: ele testa os métodos de captura e, se preciso, põe o OBS na placa de vídeo integrada. |
 | Erro de conexão logo ao abrir | Confira se o notebook está na rede `Dedanha` e se o MediaMTX está aberto no central. |
 | O envio falha com erro de codificador | **Configurações → Saída → Codificador de vídeo → Software (x264)**. |
 | A imagem chega, a voz não | O headset não é o microfone padrão do Windows (seção 5.1, passo 3). Feche e abra o OBS depois de mudar. |
@@ -991,7 +1039,8 @@ Em todas:
 **A webcam** (`CAM geral`) é um **Dispositivo de captura de vídeo**. Ligue-a
 **antes** de abrir o OBS. Deixe a resolução no padrão do aparelho: webcams
 simples entregam **640x480**, mais suave que os celulares, mas serve para o
-plano geral. Se ela ficar preta, duplo clique em `CAM geral` e escolha a webcam.
+plano geral. Se ela ficar preta, rode o instalador do central de novo: ele testa
+as webcams e fica com a que manda imagem (ou duplo clique em `CAM geral` e escolha à mão).
 
 ### 8.3 As telas do campeonato (Navegador)
 
@@ -1435,13 +1484,14 @@ pasta `obs` sem os APKs, uns 3 MB, e chamam o script certo):
 | **Notebooks dos comentaristas** (Windows) | `INSTALAR-COMENTARISTA.bat` (chama `comentarista.ps1`) | 5.2 | OBS com tela + webcam + microfone, envio para o central como `coment1` (Maria) ou `coment2` (Lívia) (latência 600 ms; 200 no cabo), atalho **TRANSMITIR COMENTARISTA N** |
 | **Batalhas** (Linux) | `./batalhas-linux.sh` | 4.2 | OBS com a tela e o som do programa do campeonato, envio para o central como `batalha` (latência 600 ms, a mesma dos comentaristas), atalho **Robocode · Transmitir batalhas** |
 | **Central** (Linux) | `./central-linux.sh` | 3.2 | O mesmo do central Windows, com MediaMTX do sistema ou baixado, firewall (ufw/firewalld) e atalhos **Robocode · MediaMTX** e **Robocode · OBS central** |
-| **Notebooks dos comentaristas** (Linux) | `./comentarista-linux.sh --numero 1` (ou `2`) | 5.2 | O mesmo do comentarista Windows; a tela vem pelo PipeWire (o sistema pergunta qual tela na primeira vez) |
+| **Notebooks dos comentaristas** (Linux) | `./comentarista-linux.sh --numero 1` (ou `2`) | 5.2 | O mesmo do comentarista Windows; no Wayland a tela vem pelo PipeWire (o sistema pergunta qual tela durante a instalação), no X11 pela captura XSHM |
 | **Batalhas** (Windows) | `INSTALAR-BATALHAS.bat` (chama `batalhas.ps1`) | 4.2 | O mesmo das batalhas Linux: tela inteira e som do computador como `batalha`, atalho **TRANSMITIR BATALHAS** |
 
 **Arquivos que os scripts usam** (não rode direto):
 
 | Arquivo | Para quê |
 |---|---|
+| `instalar/conferir-fontes.ps1`, `conferir-fontes.py` | A conferência das fontes (Windows, Linux): abre o OBS, testa câmeras, telas, microfones, som do computador e páginas, e grava o que funcionou. Também pergunta o IP do central (variável `ROBOCODE_SERVIDOR` responde sem perguntar) |
 | `instalar/modelos/central.json`, `central-linux.json` | Coleção de cenas do central (Windows, Linux); o script preenche webcam, mesa de som e pastas |
 | `instalar/modelos/comentarista.json`, `comentarista-linux.json` | Coleção de cenas dos notebooks; o script preenche webcam e microfone |
 | `instalar/modelos/batalhas.json` | Coleção do computador das batalhas no Windows |

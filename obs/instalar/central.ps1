@@ -9,6 +9,8 @@
     2. libera o MediaMTX no Firewall do Windows e impede o computador de dormir;
     3. copia a pasta "obs" (telas, fontes e transições) para C:\Users\<você>\obs;
     4. cria no OBS o perfil e a coleção "Robocode", com todas as cenas do campeonato;
+       libera câmera e microfone na privacidade do Windows, abre o OBS por alguns segundos e
+       testa a câmera geral, a mesa de som e as telas (conferir-fontes.ps1);
     5. cria na Área de Trabalho os atalhos "MediaMTX" e "OBS ROBOCODE", e põe o MediaMTX
        para abrir sozinho quando o Windows liga.
   A chave de transmissão do YouTube NÃO é tocada: você cola no OBS (Configurações > Transmissão).
@@ -45,6 +47,8 @@ $COLECAO = "Robocode"
 function Passo([string]$t) { Write-Host ""; Write-Host "==> $t" -ForegroundColor Yellow }
 function Ok([string]$t) { Write-Host "    OK  $t" -ForegroundColor Green }
 function Aviso([string]$t) { Write-Host "    !!  $t" -ForegroundColor Magenta }
+
+. (Join-Path $PSScriptRoot "conferir-fontes.ps1")
 
 function Eh-Admin {
     $p = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -171,6 +175,7 @@ function Etapa-Admin {
     Passo "Instalando o OBS Studio"; Instalar-OBS
     Passo "Instalando o MediaMTX"; Instalar-MediaMTX
     Passo "Ajustando a energia"; Ajustar-Energia
+    Liberar-Privacidade -Maquina
     if ($IpFixo) { Passo "Fixando o endereço de rede"; Fixar-IP $IpFixo }
 }
 
@@ -210,8 +215,8 @@ if ((Resolve-Path $origem).Path.TrimEnd("\") -ne $destino.TrimEnd("\")) {
 } else { Ok "Já está em $destino" }
 
 Passo "Fechando o OBS, se estiver aberto"
-$aberto = Get-Process obs64 -ErrorAction SilentlyContinue
-if ($aberto) { $aberto | Stop-Process -Force; Start-Sleep -Seconds 2; Ok "OBS fechado" } else { Ok "OBS não estava aberto" }
+$r = Fechar-OBS
+Ok $(if ($r -eq "fechado") { "OBS não estava aberto" } else { "OBS fechado" })
 
 Passo "Procurando a webcam (câmera geral) e a mesa de som"
 if (-not $Webcam) {
@@ -222,7 +227,7 @@ if (-not $Webcam) {
     if (-not $cam) { $cam = $cams | Select-Object -First 1 }
     if ($cam) { $Webcam = $cam.FriendlyName }
 }
-if ($Webcam) { Ok "Câmera geral: $Webcam" } else { Aviso "Nenhuma webcam encontrada. Depois, no OBS: cena CÂMERA GERAL > duplo clique em 'CAM geral'." }
+if ($Webcam) { Ok "O Windows mostra a webcam '$Webcam' (será testada no OBS)" } else { Aviso "O Windows não mostra nenhuma webcam; o OBS vai procurar mesmo assim." }
 if ($MesaDeSom -eq "default") { Ok "Mesa de som: entrada de áudio padrão do Windows (deixe a mesa USB como padrão)" } else { Ok "Mesa de som: $MesaDeSom" }
 
 Passo "Configurando o OBS (perfil e coleção '$PERFIL')"
@@ -300,13 +305,16 @@ else {
 
 $modelo = Join-Path $PSScriptRoot "modelos\central.json"
 if (-not (Test-Path $modelo)) { throw "Não achei $modelo." }
-$json = [IO.File]::ReadAllText($modelo, [Text.Encoding]::UTF8)
+$textoModelo = [IO.File]::ReadAllText($modelo, [Text.Encoding]::UTF8)
 $urlObs = ([Uri](Join-Path $destino ".")).AbsoluteUri.TrimEnd("/")    # file:///C:/Users/Fulano/obs (com %20 nos espaços)
 $dirObs = $destino.Replace("\", "/")
-$idWebcam = if ($Webcam) { "${Webcam}:" } else { "" }
-$json = $json.Replace("__OBS_URL__", (Json-Texto $urlObs)).Replace("__OBS_DIR__", (Json-Texto $dirObs))
-$json = $json.Replace("__WEBCAM__", (Json-Texto $idWebcam)).Replace("__MESA__", (Json-Texto $MesaDeSom))
-Gravar-Texto $arqColecao $json
+function Montar-Colecao([string]$cam, [string]$mesa) {
+    $j = $textoModelo.Replace("__OBS_URL__", (Json-Texto $urlObs)).Replace("__OBS_DIR__", (Json-Texto $dirObs))
+    Gravar-Texto $arqColecao $j.Replace("__WEBCAM__", (Json-Texto $cam)).Replace("__MESA__", (Json-Texto $mesa))
+}
+# Primeiro palpite ("Nome:" = o OBS procura a webcam pelo nome); a conferência abaixo acerta
+$camGeral = if ($Webcam) { "${Webcam}:" } else { "" }
+Montar-Colecao $camGeral $MesaDeSom
 Ok "Coleção 'Robocode' com todas as cenas (telas em $urlObs)"
 
 $userIni = Join-Path $cfg "user.ini"
@@ -334,6 +342,24 @@ if (-not $senhaWs) {
 }
 Gravar-Texto $arqWs ('{"alerts_enabled":false,"auth_required":true,"first_load":false,"server_enabled":true,"server_password":"' + (Json-Texto $senhaWs) + '","server_port":4455}')
 Ok "Controle remoto do OBS ligado (porta 4455, com senha)"
+
+Passo "Conferindo a câmera geral, a mesa de som e as telas no OBS"
+Liberar-Privacidade
+Ok "Câmera e microfone liberados para programas da área de trabalho (privacidade do Windows)"
+Write-Host "    O OBS vai abrir sozinho por alguns segundos. Não mexa nele; deixe a mesa de som ligada,"
+Write-Host "    com algum microfone aberto, e a câmera geral destampada."
+$fontes = @(
+    @{ Nome = "CAM geral"; Tipo = "camera"; Preferir = $(if ($Webcam) { [regex]::Escape($Webcam) } else { "" }) },
+    @{ Nome = "Mesa de som"; Tipo = "microfone"; Valor = $MesaDeSom; SoEste = $true; Opcional = $true },
+    @{ Nome = "Abertura"; Tipo = "pagina" }
+)
+$res = Conferir-Fontes -Exe $OBS_EXE -Perfil $PERFIL -Colecao $COLECAO -Cfg $cfg -Senha $senhaWs -Fontes $fontes
+if ($res -and $res["CAM geral"].Valor) { $camGeral = $res["CAM geral"].Valor; Montar-Colecao $camGeral $MesaDeSom }
+$tudoOk = Mostrar-Conferencia $res $fontes
+if ($res -and -not $res["Mesa de som"].Ok) {
+    Write-Host "    A mesa de som não mandou som: ligue-a, abra um microfone e confira em Configurações > Sistema > Som"
+    Write-Host "    que ela é a entrada padrão (ou rode com -MesaDeSom `"nome`")."
+}
 
 Passo "Criando os atalhos"
 $shell = New-Object -ComObject WScript.Shell
@@ -363,7 +389,11 @@ if (-not $ips) {
 }
 if (-not $ips) { $ips = "(sem rede)" }
 Write-Host ""
-Write-Host "=== Pronto! ===" -ForegroundColor Cyan
+if ($tudoOk) { Write-Host "=== Pronto! Câmera geral e telas conferidas. ===" -ForegroundColor Cyan }
+else {
+    Write-Host "=== Instalado, mas algo acima ficou em vermelho (XX). ===" -ForegroundColor Red
+    Write-Host "Resolva o que a linha diz e rode o instalador de novo: ele testa tudo outra vez."
+}
 Write-Host "Endereço deste computador: $ips"
 if ($ips -notmatch '(^|, )192\.168\.68\.10($|,)') {
     Write-Host "    !!  No evento o central precisa ter 192.168.68.10: reserve no roteador (tutorial, seção 2.4) ou rode com -IpFixo 192.168.68.10." -ForegroundColor Yellow
@@ -374,7 +404,6 @@ Write-Host "Falta fazer, uma vez:"
 Write-Host "  1. Abra o atalho 'MediaMTX' (ou reinicie o Windows: ele abre sozinho)."
 Write-Host "  2. Abra o atalho 'OBS ROBOCODE' > Configurações > Transmissão > cole a chave do YouTube."
 Write-Host "  3. Confira as cenas: as câmeras aparecem quando cada aparelho começar a transmitir."
-Write-Host "Se a câmera geral ficar preta: cena CÂMERA GERAL > duplo clique em 'CAM geral' > escolha a webcam."
 Write-Host ""
 Write-Host "Controle pelo celular (app OBS Blade, no Wi-Fi do roteador: Dedanha ou ROBOCODE-MOVEL):" -ForegroundColor Cyan
 Write-Host "  endereço: $ips   porta: 4455   senha: $senhaWs"

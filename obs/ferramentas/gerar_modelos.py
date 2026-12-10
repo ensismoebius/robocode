@@ -28,8 +28,10 @@ def item(f, i, pos=(0, 0), caixa=(1280, 720), visivel=True):
             "show_transition": {"duration": 300}, "hide_transition": {"duration": 300}, "private_settings": {}}
 
 def comentarista():
-    tela = fonte("monitor_capture", "Tela", {"capture_cursor": True, "method": 0})
-    # name-only device id ("Name:"): OBS matches the webcam by name; "__WEBCAM__" is filled in by the script
+    # monitor and capture method: chosen by the script after testing them in OBS (conferir-fontes.ps1)
+    tela = fonte("monitor_capture", "Tela", {"capture_cursor": True, "method": "__TELA_METODO__",
+                                             "monitor_id": "__TELA_ID__"})
+    # "__WEBCAM__": the exact device id OBS listed and the script tested (conferir-fontes.ps1)
     cam = fonte("dshow_input", "Câmera", {"video_device_id": "__WEBCAM__", "active": True, "res_type": 0}, muted=True)
     mic = fonte("wasapi_input_capture", "Microfone", {"device_id": "__MIC__"})
     itens = [item(tela, 1), item(cam, 2, caixa=(480, 360)), item(mic, 3)]
@@ -68,7 +70,8 @@ def comentarista_linux():
 
 def batalhas_windows():
     # Battle PC on Windows: the whole screen plus the computer sound, 1920x1080
-    tela = fonte("monitor_capture", "Tela das batalhas", {"capture_cursor": False, "method": 0})
+    tela = fonte("monitor_capture", "Tela das batalhas", {"capture_cursor": False, "method": "__TELA_METODO__",
+                                                           "monitor_id": "__TELA_ID__"})
     som = fonte("wasapi_output_capture", "Som do computador", {"device_id": "default"})
     itens = [item(tela, 1, caixa=(1920, 1080)), item(som, 2, caixa=(1920, 1080))]
     return coleção_simples("Batalhas", [tela, som], itens, 1920, 1080)
