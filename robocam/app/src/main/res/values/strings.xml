@@ -25,6 +25,9 @@
   <string name="nivel_mudo">MUDO</string>
   <string name="nivel_sem_som">SEM SOM</string>
   <string name="nivel_estourando">ALTO DEMAIS</string>
+  <string name="seta_fechado">▸</string>
+  <string name="seta_aberto">▾</string>
+  <string name="mostrar_controles">Mostrar ou esconder os controles</string>
   <string name="volume">VOL %1$d%%</string>
   <string name="volume_menos">−</string>
   <string name="volume_mais">+</string>

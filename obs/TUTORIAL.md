@@ -663,10 +663,16 @@ sem limite de tempo. O código e as instruções de compilação ficam na pasta 
 2. Toque no arquivo. O Android pede para permitir a instalação de apps "desta
    fonte": permita e instale.
 3. Abra o RoboCam e permita **câmera** e **microfone**.
+4. **Os controles ficam escondidos** (versão 1.6). A tela mostra só a imagem e
+   uma linha no canto de cima: **▸ NOME ● ESTADO** e o tempo no ar. **Toque
+   nessa linha** para mostrar o quadro completo e os botões **CONFIG.**,
+   **CÂMERA**, **MIC** e **TRANSMITIR**; toque nela de novo para escondê-los.
+   Assim a imagem fica livre e ninguém aperta um botão sem querer. Os botões de
+   volume do celular funcionam mesmo com os controles escondidos.
 
 ### 6.3 Configure
 
-Toque em **CONFIG.**, preencha e toque em **SALVAR**. Em todos: **IP do
+Toque no título (**▸**) e em **CONFIG.**, preencha e toque em **SALVAR**. Em todos: **IP do
 computador da transmissão** = **`192.168.68.10`** (o central), **porta** `8890`,
 **30 fps**, **taxa de bits adaptativa** marcada. Use a versão **1.2** (veja em
 Configurações → Apps → RoboCam): ela envia o som em **mono** e continua
@@ -686,11 +692,12 @@ com o nome em cada celular.
 
 1. Segure o celular **deitado, com a parte de cima virada para a esquerda**.
    O app só funciona nessa posição, para a imagem nunca chegar de cabeça para baixo.
-2. Toque em **TRANSMITIR**. No alto aparece **● AO VIVO** e o tempo no ar. No
+2. Toque no título (**▸**) e em **TRANSMITIR**. Depois, se quiser, toque no
+   título de novo para esconder os botões. No alto aparece **● AO VIVO** e o tempo no ar. No
    central, a janela do MediaMTX mostra `is publishing to path '…'`.
 3. Se o Wi-Fi ou o central cair, o app mostra **● RECONECTANDO…** e volta
    sozinho quando a rede voltar. Não precisa tocar em nada.
-4. Para parar, toque em **PARAR**. O app sempre pergunta antes: confirme em
+4. Para parar, toque no título e em **PARAR**. O app sempre pergunta antes: confirme em
    **PARAR**, ou toque em **CONTINUAR AO VIVO** (ou fora da janela) para
    seguir transmitindo. O mesmo vale para **CONFIG.** e para o botão
    **voltar** do celular enquanto a câmera está no ar.
@@ -742,7 +749,8 @@ microfone com a transmissão no ar: o RoboCam troca na hora.
 | **Microfone do próprio celular** | Funciona, mas pega o barulho da arena | Fale perto do celular, com a parte de baixo virada para a boca de quem fala |
 | **Fone Bluetooth** | **Não use** | O Android só usa o microfone Bluetooth com qualidade de ligação telefônica; o RoboCam o ignora |
 
-**O que o RoboCam mostra** (canto de cima, com a câmera no ar):
+**O que o RoboCam mostra** (canto de cima, com a câmera no ar e os controles
+abertos com um toque no título):
 
 - **Qual microfone está gravando de verdade:** `MIC USB · nome`, `MIC COM FIO (P2)`
   ou `MIC DO CELULAR`. Em **vermelho** `… LIGADO, MAS O ANDROID USA MIC DO CELULAR`:
@@ -1121,7 +1129,7 @@ A voz do apresentador e de quem ele entrevista **não** depende desta cena:
 `CAM apresentador` já toca em todas as cenas pela ÁUDIO VOZES. Pôr a mesma
 fonte aqui não duplica o som. Por isso, o som da entrevista sai mesmo que a cena
 no ar seja outra: se a entrevista não for para o ar, peça ao apresentador para
-tocar em **MIC** (mudo) no RoboCam.
+tocar no título e em **MIC** (mudo) no RoboCam.
 
 #### Cena 6 · BANDA (F6)
 
@@ -1330,7 +1338,7 @@ flowchart TD
 |---|---|
 | A cena CAMPEONATO ficou parada ou na tela de reserva | No computador das batalhas, veja se o OBS ainda está transmitindo (rodapé). Se fechou, abra **Robocode · Transmitir batalhas** de novo. Confira o cabo de rede. |
 | A tela das batalhas mostra a tela errada | No OBS do computador das batalhas, duplo clique em **Tela das batalhas** e escolha a do projetor. |
-| Uma câmera travou ou sumiu | Troque de cena: a tela de reserva já cobre. No celular, toque em PARAR, confirme e toque em TRANSMITIR no RoboCam. No OBS do central, duplo clique na fonte → OK (reconecta). |
+| Uma câmera travou ou sumiu | Troque de cena: a tela de reserva já cobre. No RoboCam, toque no título, em PARAR, confirme e toque em TRANSMITIR. No OBS do central, duplo clique na fonte → OK (reconecta). |
 | Todas as câmeras caíram | Veja se a janela do MediaMTX ainda está aberta no central. Se fechou, abra o atalho **MediaMTX**: os aparelhos reconectam sozinhos. |
 | A câmera geral (webcam) sumiu | Veja se o cabo USB soltou. Recoloque e, no OBS, duplo clique em `CAM geral` → OK. |
 | O apresentador sem voz | No RoboCam: **● AO VIVO**? A barra de som se mexe? Aparece **MUDO** ou **SEM SOM**? O microfone mostrado é o certo? No central: `CAM apresentador` está no mudo no mixer? |
@@ -1441,7 +1449,7 @@ cima da versão antiga, a configuração não se perde):
 
 | Arquivo | Versão | Para quê |
 |---|---|---|
-| `apps/RoboCam.apk` | 1.5 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (seção 6) |
+| `apps/RoboCam.apk` | 1.6 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (seção 6) |
 | `apps/OBS-Blade.apk` | 4.3.0 | Controle do OBS do central pelo celular (seção 8.7) |
 
 ### O teste dos scripts no Windows

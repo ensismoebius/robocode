@@ -41,6 +41,10 @@ flowchart LR
   e tem os botões **VOL −** e **VOL +**. Os três caminhos usam
   `Transmissao.mudarVolume`.
 - Opção de redução de ruído do Android (desligada por padrão), em CONFIG.
+- Controles escondidos (versão 1.6): sobre a imagem fica só a linha do título
+  (**▸ NOME ● ESTADO** e o tempo). Um toque nela mostra o quadro completo e os
+  botões CONFIG., CÂMERA, MIC e TRANSMITIR; outro toque esconde. Testado no
+  celular: abre e fecha, e começa sempre fechado.
 - Troca entre câmera traseira e frontal; botão de mudo.
 - Pede confirmação antes de parar a transmissão: no botão PARAR, no CONFIG.
   e no botão voltar do celular.

@@ -47,7 +47,7 @@ APKs e chamam o script do papel escolhido):
 
 | Arquivo | Versão | Para quê |
 |---|---|---|
-| `../apps/RoboCam.apk` | 1.5 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (tutorial, seção 6) |
+| `../apps/RoboCam.apk` | 1.6 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (tutorial, seção 6) |
 | `../apps/OBS-Blade.apk` | 4.3.0 | Controle do OBS do central pelo celular (tutorial, seção 8.7) |
 
 ## Quem faz o quê

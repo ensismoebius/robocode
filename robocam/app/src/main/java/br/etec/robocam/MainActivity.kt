@@ -35,6 +35,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     const val SEM_SOM_DB = -55f         // quieter than this for a while: microphone dead or unplugged
     const val SEM_SOM_MS = 3000L
     const val MOSTRA_ALTO_MS = 1500L
+    const val ESTADO_ABERTO = "controles_abertos"
     const val REPETICOES_POR_PASSO = 5  // a held key repeats every ~50 ms: one volume step per ~250 ms
   }
 
@@ -54,6 +55,12 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
   private lateinit var bVolMais: Button
   private lateinit var txtVolume: TextView
   private lateinit var bFiltro: Button
+  private lateinit var detalhes: View
+  private lateinit var botoes: View
+  private lateinit var txtSeta: TextView
+
+  /** Controls on screen. Closed by default: only the title line shows over the camera image */
+  private var aberto = false
 
   private var servico: Transmissao? = null
   private var superficiePronta = false
@@ -100,6 +107,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     telaCheia()
 
     preview = findViewById(R.id.preview)
+    detalhes = findViewById(R.id.detalhes)
+    botoes = findViewById(R.id.botoes)
+    txtSeta = findViewById(R.id.txt_seta)
+    findViewById<View>(R.id.titulo).setOnClickListener { mostrarControles(!aberto) }
+    mostrarControles(savedInstanceState?.getBoolean(ESTADO_ABERTO) ?: false)
     txtEstado = findViewById(R.id.txt_estado)
     txtTempo = findViewById(R.id.txt_tempo)
     txtInfo = findViewById(R.id.txt_info)
@@ -253,6 +265,20 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     atualizarAjustesDeSom(s)
     atualizarTempo()
     atualizarMicrofone()
+  }
+
+  override fun onSaveInstanceState(estado: Bundle) {
+    super.onSaveInstanceState(estado)
+    estado.putBoolean(ESTADO_ABERTO, aberto)
+  }
+
+  /** Shows or hides the whole panel and the buttons; the title line always stays */
+  private fun mostrarControles(mostrar: Boolean) {
+    aberto = mostrar
+    val v = if (mostrar) View.VISIBLE else View.GONE
+    detalhes.visibility = v
+    botoes.visibility = v
+    txtSeta.setText(if (mostrar) R.string.seta_aberto else R.string.seta_fechado)
   }
 
   private fun mudarVolume(direcao: Int) {

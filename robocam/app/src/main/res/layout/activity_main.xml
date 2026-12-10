@@ -18,10 +18,29 @@
       android:orientation="vertical"
       android:padding="10dp">
 
+    <!-- Title: always on screen; a tap shows or hides everything else (the panel below and the buttons) -->
     <LinearLayout
+        android:id="@+id/titulo"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:background="?android:attr/selectableItemBackground"
+        android:clickable="true"
+        android:contentDescription="@string/mostrar_controles"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
         android:orientation="horizontal">
+
+      <TextView
+          android:id="@+id/txt_seta"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginEnd="10dp"
+          android:fontFamily="monospace"
+          android:text="@string/seta_fechado"
+          android:textColor="@color/muted"
+          android:textSize="18sp"
+          android:textStyle="bold" />
 
       <TextView
           android:id="@+id/txt_nome"
@@ -51,112 +70,122 @@
           android:textSize="18sp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/txt_info"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:maxWidth="420dp"
-        android:textColor="@color/muted"
-        android:textSize="13sp" />
-
-    <TextView
-        android:id="@+id/txt_mic"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:fontFamily="monospace"
-        android:maxWidth="420dp"
-        android:textSize="13sp"
-        android:textStyle="bold" />
-
-    <!-- Level of the sound that goes on air -->
     <LinearLayout
+        android:id="@+id/detalhes"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-      <br.etec.robocam.BarraNivel
-          android:id="@+id/barra_nivel"
-          android:layout_width="220dp"
-          android:layout_height="14dp"
-          android:layout_marginEnd="10dp" />
+        android:orientation="vertical"
+        android:visibility="gone">
 
       <TextView
-          android:id="@+id/txt_nivel"
+          android:id="@+id/txt_info"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:fontFamily="monospace"
+          android:layout_marginTop="4dp"
+          android:maxWidth="420dp"
           android:textColor="@color/muted"
+          android:textSize="13sp" />
+
+      <TextView
+          android:id="@+id/txt_mic"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="4dp"
+          android:fontFamily="monospace"
+          android:maxWidth="420dp"
           android:textSize="13sp"
           android:textStyle="bold" />
-    </LinearLayout>
 
-    <!-- Microphone volume and noise filter: they change at once, even on air -->
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-      <Button
-          android:id="@+id/b_vol_menos"
-          style="@style/Botao"
+      <!-- Level of the sound that goes on air -->
+      <LinearLayout
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:layout_marginTop="0dp"
-          android:minWidth="52dp"
-          android:minHeight="44dp"
-          android:paddingLeft="8dp"
-          android:paddingRight="8dp"
-          android:text="@string/volume_menos"
-          android:textSize="20sp" />
+          android:layout_marginTop="6dp"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
 
-      <TextView
-          android:id="@+id/txt_volume"
+        <br.etec.robocam.BarraNivel
+            android:id="@+id/barra_nivel"
+            android:layout_width="220dp"
+            android:layout_height="14dp"
+            android:layout_marginEnd="10dp" />
+
+        <TextView
+            android:id="@+id/txt_nivel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:textColor="@color/muted"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+      </LinearLayout>
+
+      <!-- Microphone volume and noise filter: they change at once, even on air -->
+      <LinearLayout
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:fontFamily="monospace"
-          android:gravity="center"
-          android:minWidth="96dp"
-          android:textColor="@color/text"
-          android:textSize="14sp"
-          android:textStyle="bold" />
+          android:layout_marginTop="8dp"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
 
-      <Button
-          android:id="@+id/b_vol_mais"
-          style="@style/Botao"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="0dp"
-          android:minWidth="52dp"
-          android:minHeight="44dp"
-          android:paddingLeft="8dp"
-          android:paddingRight="8dp"
-          android:text="@string/volume_mais"
-          android:textSize="20sp" />
+        <Button
+            android:id="@+id/b_vol_menos"
+            style="@style/Botao"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
+            android:minWidth="52dp"
+            android:minHeight="44dp"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp"
+            android:text="@string/volume_menos"
+            android:textSize="20sp" />
 
-      <Button
-          android:id="@+id/b_filtro"
-          style="@style/Botao"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_marginStart="12dp"
-          android:layout_marginTop="0dp"
-          android:minHeight="44dp"
-          android:text="@string/filtro_desligado" />
+        <TextView
+            android:id="@+id/txt_volume"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:minWidth="96dp"
+            android:textColor="@color/text"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/b_vol_mais"
+            style="@style/Botao"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
+            android:minWidth="52dp"
+            android:minHeight="44dp"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp"
+            android:text="@string/volume_mais"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/b_filtro"
+            style="@style/Botao"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="0dp"
+            android:minHeight="44dp"
+            android:text="@string/filtro_desligado" />
+      </LinearLayout>
     </LinearLayout>
   </LinearLayout>
 
   <LinearLayout
+      android:id="@+id/botoes"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_gravity="end|center_vertical"
       android:layout_marginEnd="16dp"
-      android:orientation="vertical">
+      android:orientation="vertical"
+      android:visibility="gone">
 
     <Button
         android:id="@+id/b_config"
