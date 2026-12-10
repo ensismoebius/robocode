@@ -309,6 +309,10 @@ flowchart LR
 - Para o som não cortar e a imagem não travar, o OBS fica com prioridade
   **acima do normal**, **baixa a taxa de bits sozinho** quando a internet
   aperta e lê as câmeras do MediaMTX **por TCP** (seção 3.5).
+- A rede fica como **Privada** e o central **responde ao ping**. Quando o
+  Windows acha que a rede é nova, ele a marca como Pública e desliga ping,
+  Área de Trabalho Remota e compartilhamento: de fora, o central parece sumido,
+  mesmo transmitindo. A regra do ping vale em qualquer rede.
 - **O script confere se tudo funciona** (seção 5.2, "Como o script confere as
   fontes"): abre o OBS por alguns segundos e testa a **câmera geral** (chega
   imagem?), a **mesa de som** (chega som? deixe-a ligada, com um microfone
@@ -1398,6 +1402,7 @@ flowchart TD
 | Um comentarista sem voz | Veja se a `CAM coment` dele está no mudo no mixer. No notebook, veja se o OBS está transmitindo e se a barra do **Microfone** se mexe. |
 | Um comentarista sem voz **e** sem imagem | O notebook caiu do Wi-Fi ou o OBS dele fechou: duplo clique em **TRANSMITIR COMENTARISTA N**. |
 | A webcam fora de sincronia com a voz | Refaça o teste da palma e ajuste o **Atraso de vídeo (Async)** da `CAM geral` (seção 7.3). |
+| O central não responde ao ping nem à Área de Trabalho Remota, mas a transmissão funciona | O Windows marcou a rede como **Pública**. Rode o instalador do central de novo, ou: Configurações → Rede e Internet → a rede → **Tipo de perfil de rede: Privada**. |
 | O OBS Blade não conecta | Celular no Wi-Fi do roteador? Endereço `192.168.68.10`, porta `4455` e a senha certa? O OBS abriu no modo normal (veja a linha de baixo)? Se alguém clicou em **Cancelar** na pergunta do Firewall do Windows, rode `INSTALAR-CENTRAL.bat` de novo: ele apaga o bloqueio. |
 | O OBS abriu com a janela **"Falha detectada no OBS Studio"** | Acontece quando o computador travou, faltou luz ou o OBS foi fechado à força. Clique em **Executar no modo normal**. No modo de segurança o controle remoto fica desligado: o OBS Blade não conecta. |
 | YouTube caiu | O OBS reconecta sozinho. A gravação local continua. |

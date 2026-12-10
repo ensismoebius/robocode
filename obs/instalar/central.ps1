@@ -6,7 +6,8 @@
   Rode pelo arquivo INSTALAR-CENTRAL.bat (duplo clique), de dentro da pasta "obs" copiada
   do pendrive. O script:
     1. instala o OBS Studio e o MediaMTX (pede permissão de administrador só para isso);
-    2. libera o MediaMTX no Firewall do Windows e impede o computador de dormir;
+    2. libera o MediaMTX no Firewall do Windows, deixa a rede como Privada, responde ao ping e
+       impede o computador de dormir;
     3. copia a pasta "obs" (telas, fontes e transições) para C:\Users\<você>\obs;
     4. cria no OBS o perfil e a coleção "Robocode", com todas as cenas do campeonato;
        libera câmera e microfone na privacidade do Windows, abre o OBS por alguns segundos e
@@ -145,6 +146,30 @@ function Instalar-MediaMTX {
     Ok "Firewall: OBS liberado para o controle remoto (porta 4455), sem a pergunta do Windows"
 }
 
+# Rede "Privada" e resposta ao ping. Numa rede que o Windows acha nova, ele escolhe "Pública" e
+# desliga ping, Área de Trabalho Remota e compartilhamento: de fora, o central parece sumido, mesmo
+# transmitindo. A regra do ping vale em qualquer perfil, então continua mesmo se a rede voltar a ser
+# "Pública" (por exemplo, num Wi-Fi novo no dia do evento).
+function Abrir-Rede {
+    $perfis = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue)
+    if ($perfis.Count -eq 0) { Aviso "Nenhuma rede conectada agora: rode o instalador de novo já na rede do evento." }
+    foreach ($pf in $perfis) {
+        $nome = "'$($pf.Name)' ($($pf.InterfaceAlias))"
+        if ("$($pf.NetworkCategory)" -eq "Public") {
+            try {
+                Set-NetConnectionProfile -InterfaceIndex $pf.InterfaceIndex -NetworkCategory Private -ErrorAction Stop
+                Ok "Rede $nome passou de Pública para Privada"
+            } catch {
+                Aviso "Não consegui passar a rede $nome para Privada. Faça à mão: Configurações > Rede e Internet > a rede > Tipo de perfil de rede > Privada."
+            }
+        } elseif ("$($pf.NetworkCategory)" -eq "DomainAuthenticated") { Ok "Rede $nome é de domínio (da escola): mantida" }
+        else { Ok "Rede $nome já é Privada" }
+    }
+    Get-NetFirewallRule -DisplayName "Robocode - ping" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+    New-NetFirewallRule -DisplayName "Robocode - ping" -Direction Inbound -Protocol ICMPv4 -IcmpType 8 -Action Allow -Profile Any | Out-Null
+    Ok "Firewall: o central responde ao ping (para testar a rede no dia)"
+}
+
 function Ajustar-Energia {
     $ErrorActionPreference = "Continue"
     & powercfg /setactive SCHEME_MIN 2>$null
@@ -175,6 +200,7 @@ function Etapa-Admin {
     Passo "Instalando o OBS Studio"; Instalar-OBS
     Passo "Instalando o MediaMTX"; Instalar-MediaMTX
     Passo "Ajustando a energia"; Ajustar-Energia
+    Passo "Rede Privada e resposta ao ping"; Abrir-Rede
     Liberar-Privacidade -Maquina
     if ($IpFixo) { Passo "Fixando o endereço de rede"; Fixar-IP $IpFixo }
 }

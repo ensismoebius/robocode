@@ -95,6 +95,10 @@ que havia antes na pasta `backups-robocode`, dentro da configuração do OBS
 - Instala o **OBS Studio** e o **MediaMTX** (em `C:\MediaMTX`). Pede a senha de
   administrador só para isso.
 - Libera o MediaMTX no **Firewall** e impede o computador de dormir.
+- Deixa a rede como **Privada** (se o Windows a tiver marcado como Pública, ele
+  desliga ping, Área de Trabalho Remota e compartilhamento, e o central parece
+  sumido) e cria a regra **Robocode - ping**, que responde ao ping em qualquer
+  perfil de rede.
 - Copia a pasta `obs` para `C:\Users\<você>\obs`.
 - Cria no OBS o perfil e a coleção **Robocode**, com todas as cenas. Diferenças
   para a versão do Linux:
@@ -191,6 +195,7 @@ Os registros e as fotos do teste no Windows estão em
 | Conferência das fontes no Windows | **Testada** no WinBoat (OBS 33.0.3), com uma câmera e um microfone de teste repassados pelo RDP (um vídeo gerado e um tom, sem usar os aparelhos de ninguém). Comentarista: achou a câmera (que o Gerenciador de Dispositivos nem listava: o jeito antigo, pelo nome, falharia), a tela e o microfone (−35 dB). Nessa máquina o método automático da captura de tela dava **imagem preta**: o script passou sozinho para o método "Windows 10", e a foto da cena saiu com a tela inteira e a câmera no canto. Batalhas: tela e som do computador (tom a −18 dB). Central: câmera geral, mesa de som e página da abertura. Sem a câmera ou sem som, a linha sai **XX** com a explicação. A pergunta do Firewall não apareceu (conferido por fotos da tela durante o teste). O OBS fecha normalmente no fim. |
 | Conferência das fontes no Linux | **Testada** neste Linux numa pasta pessoal separada, numa tela X11 virtual: batalhas (captura XSHM e tom a −18 dB), comentarista e central com a webcam escondida (a linha sai **XX** com a explicação) e um microfone de teste (−35 dB). A página da abertura ficou preta na tela virtual (sem placa de vídeo) e o script desligou a aceleração do navegador sozinho, e aí ela apareceu. O OBS fecha normalmente (sem pedir "modo de segurança" depois). **Não testados:** a janela do Wayland para escolher a tela e uma webcam de verdade no Linux. |
 | Teste do central pelo SRT | **Testado** contra o central de verdade (192.168.68.58), daqui e do PowerShell 5.1 do WinBoat: a MediaMTX respondeu ao primeiro pacote do aperto de mão (nada foi transmitido); um endereço sem MediaMTX não respondeu. O teste antigo, pela porta 8554, dava "não respondeu" nesse central, que bloqueia RTSP e ping no Firewall. |
+| Rede Privada e ping no central | **Testados** no WinBoat: com a rede forçada para Pública, o script a passou para Privada e criou a regra do ping (entrada, ICMP tipo 8, todos os perfis); rodando de novo, a regra não duplica. A máquina de teste foi devolvida como estava. |
 | Pergunta do IP | **Testada**: recusa `abc` e `10.0.0.300`, Enter fica com `192.168.68.10`, aceita um IP digitado; `ROBOCODE_SERVIDOR` inválido para o script com uma mensagem clara. |
 
 Para refazer os modelos depois de mudar as cenas no Linux:
