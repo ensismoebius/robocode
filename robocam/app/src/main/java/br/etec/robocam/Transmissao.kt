@@ -24,6 +24,7 @@ import android.util.Log
 import android.view.SurfaceView
 import com.pedro.common.ConnectChecker
 import com.pedro.common.StreamingStatsReport
+import com.pedro.encoder.input.sources.OrientationForced
 import com.pedro.encoder.input.sources.audio.MicrophoneSource
 import com.pedro.encoder.input.sources.video.Camera2Source
 import com.pedro.library.generic.GenericStream
@@ -86,6 +87,8 @@ class Transmissao : Service(), ConnectChecker {
   private val travasWifi = mutableListOf<WifiManager.WifiLock>()
   private val principal = Handler(Looper.getMainLooper())
   private val som = TratamentoAudio()
+  /** True while the central is being looked for on the network (see [procurarCentral]) */
+  private var procurando = false
   /** Wall-clock time the notification's chronometer counts from; kept so updates do not reset it */
   private var inicioNotificacao = 0L
   private val audio by lazy { getSystemService(AudioManager::class.java) }
@@ -141,6 +144,9 @@ class Transmissao : Service(), ConnectChecker {
     stream?.release()
     stream = null
     val s = GenericStream(this, this)
+    // Always landscape, as the screen is: left to itself RootEncoder follows the shape of the window, and with the
+    // screen split in two (RoboCam beside OBS Blade) it drew the camera as portrait, squeezed into the 16:9 video
+    s.getGlInterface().forceOrientation(OrientationForced.LANDSCAPE)
     if (c.cameraFrontal) (s.videoSource as? Camera2Source)?.switchCamera()
     val ok = try {
       s.prepareVideo(c.largura, c.altura, c.bitrateKbps * 1000, fps = c.fps, iFrameInterval = 1) &&
@@ -192,8 +198,36 @@ class Transmissao : Service(), ConnectChecker {
     travar()
     querTransmitir = true
     adaptador?.reset()
+    info = getString(R.string.info_procurando)
     mudar(Estado.CONECTANDO)
-    s.startStream(c.url())
+    // The central may have another address today: it is looked for first, as OBS Blade does
+    procurarCentral { _ -> s.startStream(config!!.url()) }
+  }
+
+  /**
+   * Looks for the central on the network, away from the main thread, and keeps its address in the settings when it
+   * changed. [depois] runs on the main thread with the new address (null when it did not change or was not found),
+   * only if the operator still wants to be on air.
+   */
+  private fun procurarCentral(depois: (String?) -> Unit) {
+    val c = config ?: return
+    if (procurando) return
+    procurando = true
+    Thread({
+      val achado = Descoberta.acharCentral(c.servidor, c.porta)
+      principal.post {
+        procurando = false
+        if (!querTransmitir) return@post
+        val atual = config ?: return@post
+        val novo = if (achado != null && achado != atual.servidor) achado else null
+        if (novo != null) {
+          config = atual.copy(servidor = novo).also { it.salvar(this) }
+          info = getString(R.string.info_achado, novo)
+          avisar()
+        }
+        depois(novo)
+      }
+    }, "procura-central").start()
   }
 
   fun parar() {
@@ -406,9 +440,16 @@ class Transmissao : Service(), ConnectChecker {
       // Never gives up while the operator wants to be on air: the Wi-Fi may come back at any time
       info = getString(R.string.info_falha, reason)
       mudar(Estado.RECONECTANDO)
-      if (!s.getStreamClient().reTry(ESPERA_RECONEXAO_MS, reason)) {
-        s.getStreamClient().setReTries(Int.MAX_VALUE)
-        s.getStreamClient().reTry(ESPERA_RECONEXAO_MS, reason)
+      if (procurando) return@post
+      // The central may have come back with another address: looked for before each new try
+      procurarCentral { novo ->
+        if (novo != null) {
+          s.stopStream()
+          s.startStream(config!!.url())
+        } else if (!s.getStreamClient().reTry(ESPERA_RECONEXAO_MS, reason)) {
+          s.getStreamClient().setReTries(Int.MAX_VALUE)
+          s.getStreamClient().reTry(ESPERA_RECONEXAO_MS, reason)
+        }
       }
     }
   }

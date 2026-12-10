@@ -473,9 +473,19 @@ function Mostrar-Conferencia($resultados, [object[]]$Fontes) {
 # Endereço do computador central
 # ---------------------------------------------------------------------------
 
-# Pergunta o IP do central (Enter = o sugerido). Variável ROBOCODE_SERVIDOR: responde sem perguntar.
+# A busca do central na rede (Achar-Central), a mesma que os atalhos fazem a cada vez que abrem
+. (Join-Path $PSScriptRoot "achar-central.ps1")
+
+# Acha o central na rede, como o OBS Blade; se ele não responder agora, pergunta o IP (Enter = o sugerido).
+# Variável ROBOCODE_SERVIDOR: responde sem procurar nem perguntar.
 function Perguntar-Servidor([string]$sugerido) {
     if ($env:ROBOCODE_SERVIDOR) { $sugerido = $env:ROBOCODE_SERVIDOR; $perguntar = $false } else { $perguntar = $true }
+    if ($perguntar) {
+        Write-Host "Procurando o computador central na rede..."
+        $achado = Achar-Central $sugerido
+        if ($achado) { Ok "Central achado na rede: $achado"; return $achado }
+        Aviso "Não achei o central na rede agora (desligado, ou com a MediaMTX fechada). Tudo bem: o atalho procura de novo a cada vez que abre."
+    }
     while ($true) {
         $ip = $sugerido
         if ($perguntar) {
@@ -488,6 +498,25 @@ function Perguntar-Servidor([string]$sugerido) {
         Aviso "'$ip' não é um IP (exemplo: 192.168.68.10)."
         if (-not $perguntar) { throw "ROBOCODE_SERVIDOR='$ip' não é um IP." }
     }
+}
+
+# Cria na Área de Trabalho o atalho que transmite: ele procura o central na rede (achar-central.ps1, copiado
+# para %LOCALAPPDATA%\Robocode), põe o IP dele no envio do perfil e só então abre o OBS já transmitindo.
+# Os nomes do perfil e da coleção não podem ter espaços.
+function Criar-Atalho-Transmitir([string]$titulo, [string]$descricao, [string]$obsExe, [string]$perfil, [string]$colecao, [string]$servicoJson) {
+    $pasta = Join-Path $env:LOCALAPPDATA "Robocode"
+    New-Item -ItemType Directory -Force $pasta | Out-Null
+    $buscador = Join-Path $pasta "achar-central.ps1"
+    Copy-Item (Join-Path $PSScriptRoot "achar-central.ps1") $buscador -Force
+    $obsArgs = "--profile $perfil --collection $colecao --startstreaming --disable-updater"
+    $shell = New-Object -ComObject WScript.Shell
+    $at = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "$titulo.lnk"))
+    $at.TargetPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+    $at.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$buscador`" -Abrir -Servico `"$servicoJson`" -Obs `"$obsExe`" -Argumentos `"$obsArgs`""
+    $at.WorkingDirectory = $pasta
+    $at.Description = $descricao
+    $at.IconLocation = "$obsExe,0"
+    $at.Save()
 }
 
 # Manda o primeiro pacote do aperto de mão SRT (só um "olá": nada é transmitido) para a porta 8890,

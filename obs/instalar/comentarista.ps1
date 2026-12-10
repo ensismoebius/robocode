@@ -319,16 +319,8 @@ Passo "Conferindo o caminho até o central"
 Testar-Central $Servidor
 
 Passo "Criando os atalhos na Área de Trabalho"
-$shell = New-Object -ComObject WScript.Shell
-$desk = [Environment]::GetFolderPath("Desktop")
-$at = $shell.CreateShortcut((Join-Path $desk "TRANSMITIR COMENTARISTA $Numero.lnk"))
-$at.TargetPath = $OBS_EXE
-$at.WorkingDirectory = Split-Path -Parent $OBS_EXE      # o OBS precisa abrir de dentro da própria pasta
-$at.Arguments = "--profile `"$PERFIL`" --collection `"$COLECAO`" --startstreaming --disable-updater"
-$at.Description = "Abre o OBS e já começa a transmitir como $nome"
-$at.IconLocation = "$OBS_EXE,0"
-$at.Save()
-Ok "Atalho 'TRANSMITIR COMENTARISTA $Numero' (abre o OBS e já transmite)"
+Criar-Atalho-Transmitir "TRANSMITIR COMENTARISTA $Numero" "Procura o computador central na rede, abre o OBS e já transmite como $nome" $OBS_EXE $PERFIL $COLECAO (Join-Path $dirPerfil "service.json")
+Ok "Atalho 'TRANSMITIR COMENTARISTA $Numero' (acha o central na rede, abre o OBS e já transmite)"
 
 Write-Host ""
 if ($tudoOk) { Write-Host "=== Pronto! Webcam, tela e microfone conferidos. ===" -ForegroundColor Cyan }

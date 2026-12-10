@@ -44,6 +44,8 @@
 
   <string name="info_parado">%1$dx%2$d · %3$d fps · %4$d kbps → %5$s</string>
   <string name="info_ao_vivo">%1$.1f Mbit/s · fila %2$d KB</string>
+  <string name="info_procurando">Procurando o computador da transmissão na rede…</string>
+  <string name="info_achado">Computador da transmissão achado em %1$s</string>
   <string name="info_falha">Sem conexão (%1$s). Tentando de novo…</string>
   <string name="sem_permissao">Sem permissão de câmera e microfone. Libere nas configurações do Android.</string>
   <string name="erro_preparar">Esta câmera não aceita %1$dx%2$d. Escolha outra resolução em CONFIG.</string>
@@ -56,7 +58,7 @@
   <string name="notificacao_vol_mais">VOL +</string>
 
   <string name="titulo_config">CONFIGURAÇÃO</string>
-  <string name="rotulo_servidor">IP do computador da transmissão</string>
+  <string name="rotulo_servidor">IP do computador da transmissão (o RoboCam acha sozinho; este é o primeiro testado)</string>
   <string name="rotulo_porta">Porta SRT do MediaMTX</string>
   <string name="rotulo_nome">Nome desta câmera, em minúsculas (cel1, cel2, plateia…)</string>
   <string name="rotulo_latencia">Latência SRT (ms): 300 fixos, 500 para quem anda</string>

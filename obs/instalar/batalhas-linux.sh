@@ -220,19 +220,11 @@ conferir_fontes "$PERFIL" "$COLECAO" "" \
 passo "Caminho até o central"
 testar_central "$SERVIDOR"
 
-passo "Atalho no menu de aplicativos"
-mkdir -p "$HOME/.local/share/applications"
-cat > "$HOME/.local/share/applications/robocode-batalhas.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Robocode · Transmitir batalhas
-Comment=Abre o OBS no perfil Batalhas e já envia a tela para o computador central
-Exec=obs --profile "$PERFIL" --collection "$COLECAO" --startstreaming --disable-updater
-Icon=com.obsproject.Studio
-Terminal=false
-Categories=AudioVideo;
-EOF
-ok "'Robocode · Transmitir batalhas' (abre o OBS e já transmite)"
+passo "Atalho"
+atalho_transmitir "robocode-batalhas.desktop" "Robocode · Transmitir batalhas" \
+	"Procura o computador central na rede, abre o OBS no perfil Batalhas e já envia a tela" "$DIR_PERFIL/service.json" \
+	"obs --profile \"$PERFIL\" --collection \"$COLECAO\" --startstreaming --disable-updater"
+ok "'Robocode · Transmitir batalhas' (acha o central na rede, abre o OBS e já transmite)"
 
 if grep -qE "dev wl" <<<"$(ip route get "$SERVIDOR" 2>/dev/null || true)"; then
 	aviso "Este computador chega ao central pelo Wi-Fi. Para a tela das batalhas, use cabo de rede: são $TAXA kbps sem parar."

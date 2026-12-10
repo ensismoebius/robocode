@@ -45,6 +45,7 @@ APKs e chamam o script do papel escolhido):
 | `modelos/comentarista.json`, `modelos/comentarista-linux.json` | Coleção de cenas dos notebooks; o script preenche webcam e microfone |
 | `modelos/batalhas.json` | Coleção do computador das batalhas no Windows (no Linux, o script monta a dele) |
 | `comum-linux.sh` | Funções usadas por `central-linux.sh` e `comentarista-linux.sh` |
+| `achar-central.ps1`, `achar-central.py` | Acham o central na rede, como o OBS Blade: mandam o mesmo "olá" SRT do teste do central para o último endereço conhecido e, se ele não responder, para todos os da rede de uma vez (até /22), e ficam com o que responder. Os instaladores os usam para não perguntar o IP; os atalhos **TRANSMITIR** rodam uma cópia (em `%LOCALAPPDATA%\Robocode` ou `~/.local/share/robocode`) a cada vez que abrem, corrigem o endereço no perfil do OBS e só então o abrem |
 | `../ferramentas/gerar_modelos.py` | Refaz os modelos a partir da coleção Robocode do computador Linux. Rode de novo depois de mudar alguma cena lá: `~/.venv/bin/python obs/ferramentas/gerar_modelos.py` |
 
 **Apps dos celulares** (sem script: instale o arquivo direto no celular, ou com
@@ -52,7 +53,7 @@ APKs e chamam o script do papel escolhido):
 
 | Arquivo | Versão | Para quê |
 |---|---|---|
-| `../apps/RoboCam.apk` | 1.7 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (tutorial, seção 6) |
+| `../apps/RoboCam.apk` | 1.8 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (tutorial, seção 6) |
 | `../apps/OBS-Blade.apk` | 4.3.0 | Controle do OBS do central pelo celular (tutorial, seção 8.7) |
 
 ## Quem faz o quê
@@ -83,8 +84,9 @@ roteador (tutorial, seção 3.4) ou rode `central.ps1 -IpFixo 192.168.68.10`.
    `INSTALAR-COMENTARISTA.bat` e digite o número: **1** no da Maria (robô P1), **2** no da Lívia (robô P2).
 3. **Computador Linux das batalhas**: no terminal, dentro desta pasta,
    `./batalhas-linux.sh`.
-4. **Celulares**: no RoboCam, em **CONFIG.**, ponha o IP do computador central
-   (`192.168.68.10`) e o nome de cada um: `plateia`, `apresentador`, `cel2`.
+4. **Celulares**: no RoboCam, em **CONFIG.**, ponha o nome de cada um: `plateia`,
+   `apresentador`, `cel2`. O IP do central (`192.168.68.10`) é só o primeiro testado:
+   o RoboCam 1.8 acha o central sozinho na rede.
 
 Os scripts podem ser rodados de novo sem problema: eles guardam uma cópia do
 que havia antes na pasta `backups-robocode`, dentro da configuração do OBS
@@ -139,8 +141,8 @@ Envia para o YouTube em **1280 × 720 a 2500 kbps, áudio mono a 96 kbps** (as c
   notebook de dormir na tomada.
 - Cria no OBS o perfil e a coleção **Comentarista**: tela inteira, webcam no canto
   superior esquerdo (480 × 360), microfone padrão do Windows (o headset),
-  1280 × 720 a 30 fps, 3000 kbps, áudio mono, envio SRT (para o IP do central que
-  ele pergunta) como `coment1` ou `coment2`
+  1280 × 720 a 30 fps, 3000 kbps, áudio mono, envio SRT (para o central, que ele
+  acha na rede ou, se não achar, pergunta) como `coment1` ou `coment2`
   com latência de **600 ms** (folga para o Wi-Fi), e OBS com prioridade acima do normal.
 - Usa o codificador da placa de vídeo (NVIDIA, AMD ou Intel). Se ele não servir,
   o próprio OBS volta para o x264.
@@ -153,7 +155,7 @@ Envia para o YouTube em **1280 × 720 a 2500 kbps, áudio mono a 96 kbps** (as c
   pretos, põe o OBS na placa de vídeo integrada e testa de novo; mede se o
   microfone manda som (o padrão do Windows primeiro, depois os outros).
 - Testa se a MediaMTX do central responde no IP informado: manda só o primeiro pacote do aperto de mão SRT para a porta 8890, a mesma que os aparelhos usam (ping e RTSP não servem, porque o Firewall do central pode bloqueá-los).
-- Cria o atalho **TRANSMITIR COMENTARISTA N**: abre o OBS e já começa a transmitir.
+- Cria o atalho **TRANSMITIR COMENTARISTA N**: acha o central na rede, abre o OBS e já começa a transmitir.
 
 Opções: `-Numero 2`, `-Servidor 192.168.68.10` (responde a pergunta do IP), `-Webcam "nome"` (preferida), `-Microfone "nome"`, `-TaxaKbps 3000`,
 `-LatenciaMs 200` (notebook no cabo; use o mesmo valor no `batalhas-linux.sh`).
@@ -165,11 +167,11 @@ Opções: `-Numero 2`, `-Servidor 192.168.68.10` (responde a pergunta do IP), `-
   tela + som do computador (mono), 1920 × 1080 a 30 fps, 8000 kbps, envio SRT para o
   central com o nome `batalha`, latência de 600 ms (a mesma dos comentaristas,
   para a voz deles bater com a imagem). Usa a placa de vídeo (VAAPI) quando dá.
-- Pergunta o IP do central e confere a tela e o som do computador no OBS (toca
+- Acha o central na rede (ou pergunta o IP) e confere a tela e o som do computador no OBS (toca
   um tom curto). No Wayland, o sistema pergunta qual tela compartilhar durante
   essa conferência: escolha a do programa do campeonato. No X11 usa a captura
   XSHM, que não pergunta.
-- Cria no menu o atalho **Robocode · Transmitir batalhas**.
+- Cria no menu o atalho **Robocode · Transmitir batalhas**: acha o central na rede, abre o OBS e já transmite.
 
 Opções: `--servidor IP` (responde a pergunta do IP), `--taxa 8000`, `--nome batalha`, `--latencia 200` (só com os
 notebooks dos comentaristas no cabo).
@@ -196,6 +198,7 @@ Os registros e as fotos do teste no Windows estão em
 | Conferência das fontes no Linux | **Testada** neste Linux numa pasta pessoal separada, numa tela X11 virtual: batalhas (captura XSHM e tom a −18 dB), comentarista e central com a webcam escondida (a linha sai **XX** com a explicação) e um microfone de teste (−35 dB). A página da abertura ficou preta na tela virtual (sem placa de vídeo) e o script desligou a aceleração do navegador sozinho, e aí ela apareceu. O OBS fecha normalmente (sem pedir "modo de segurança" depois). **Não testados:** a janela do Wayland para escolher a tela e uma webcam de verdade no Linux. |
 | Teste do central pelo SRT | **Testado** contra o central de verdade (192.168.68.58), daqui e do PowerShell 5.1 do WinBoat: a MediaMTX respondeu ao primeiro pacote do aperto de mão (nada foi transmitido); um endereço sem MediaMTX não respondeu. O teste antigo, pela porta 8554, dava "não respondeu" nesse central, que bloqueia RTSP e ping no Firewall. |
 | Rede Privada e ping no central | **Testados** no WinBoat: com a rede forçada para Pública, o script a passou para Privada e criou a regra do ping (entrada, ICMP tipo 8, todos os perfis); rodando de novo, a regra não duplica. A máquina de teste foi devolvida como estava. |
+| Busca do central na rede | **Testada** contra a MediaMTX deste computador Linux (192.168.68.51, rede /22). Linux: achou pelo endereço conhecido na hora e, varrendo os 1021 endereços da rede, em 0,02 s; sem central, desiste em 3,3 s e o instalador pergunta o IP; o comando do atalho gravou o endereço novo no perfil e abriu o programa. Windows (WinBoat, PowerShell 5.1): achou em 14 ms pelo endereço conhecido e em 0,4 s varrendo a /22; o atalho com o endereço antigo errado achou o central, gravou o novo e abriu o programa. RoboCam 1.8 num Moto g53: com o IP errado de propósito, achou o central sozinho ao tocar em TRANSMITIR, guardou o endereço e transmitiu. **Não testado:** com o central de verdade no dia. |
 | Pergunta do IP | **Testada**: recusa `abc` e `10.0.0.300`, Enter fica com `192.168.68.10`, aceita um IP digitado; `ROBOCODE_SERVIDOR` inválido para o script com uma mensagem clara. |
 
 Para refazer os modelos depois de mudar as cenas no Linux:

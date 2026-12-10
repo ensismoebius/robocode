@@ -215,10 +215,25 @@ atalho() {
 	fi
 }
 
-# Pergunta o IP do computador central (Enter = o que está em SERVIDOR) e guarda em SERVIDOR.
-# Variável ROBOCODE_SERVIDOR: responde sem perguntar.
+# O Python dos scripts: o do ~/.venv quando ele existe; senão, o do sistema (só a biblioteca padrão)
+python_casa() {
+	if [ -x "$HOME/.venv/bin/python" ]; then echo "$HOME/.venv/bin/python"; else command -v python3 || true; fi
+}
+
+# Acha o computador central na rede, como o OBS Blade (achar-central.py); se ele não responder agora,
+# pergunta o IP (Enter = o que está em SERVIDOR). Guarda em SERVIDOR.
+# Variável ROBOCODE_SERVIDOR: responde sem procurar nem perguntar.
 perguntar_servidor() {
-	local r ip
+	local r ip py achado
+	py=$(python_casa)
+	if [ -z "${ROBOCODE_SERVIDOR:-}" ] && [ -n "$py" ]; then
+		echo "Procurando o computador central na rede..."
+		if achado=$("$py" -I "$AQUI/achar-central.py" "$SERVIDOR"); then
+			ok "central achado na rede: $achado"
+			SERVIDOR="$achado"; return
+		fi
+		aviso "não achei o central na rede agora (desligado, ou com a MediaMTX fechada). Tudo bem: o atalho procura de novo a cada vez que abre."
+	fi
 	while true; do
 		ip="$SERVIDOR"
 		if [ -n "${ROBOCODE_SERVIDOR:-}" ]; then
@@ -236,6 +251,18 @@ perguntar_servidor() {
 		[ -n "${ROBOCODE_SERVIDOR:-}" ] && erro "ROBOCODE_SERVIDOR='$ip' não é um IP."
 		aviso "'$ip' não é um IP (exemplo: 192.168.68.10)."
 	done
+}
+
+# Atalho que transmite: procura o central na rede (achar-central.py, copiado para ~/.local/share/robocode),
+# põe o IP dele no envio do perfil e só então abre o OBS já transmitindo. O terminal mostra a busca e fecha
+# quando o OBS abre. Uso: atalho_transmitir ARQUIVO.desktop NOME COMENTARIO SERVICE_JSON COMANDO_DO_OBS
+atalho_transmitir() {
+	local pasta="${XDG_DATA_HOME:-$HOME/.local/share}/robocode" py
+	py=$(python_casa)
+	[ -n "$py" ] || erro "sem python3: o atalho precisa dele para achar o central na rede."
+	mkdir -p "$pasta"
+	cp "$AQUI/achar-central.py" "$pasta/achar-central.py"
+	atalho "$1" "$2" "$3" "\"$py\" -I \"$pasta/achar-central.py\" --abrir \"$4\" -- $5" true
 }
 
 # Manda o primeiro pacote do aperto de mão SRT (só um "olá": nada é transmitido) para a porta 8890,

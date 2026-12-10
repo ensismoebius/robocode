@@ -95,7 +95,7 @@ de recebimento". O OBS do central lê cada transmissão dessa central. Só a
 | O quê | Endereço ou nome |
 |---|---|
 | Roteador | `192.168.68.1` |
-| Computador central | **`192.168.68.10`** (fixo: todos enviam para ele) |
+| Computador central | **`192.168.68.10`** (reservado; os aparelhos acham o central sozinhos, seção 2.4) |
 | Computador das batalhas | qualquer um (ele só envia, ninguém se conecta nele) |
 | Nomes das transmissões | `batalha`, `coment1`, `coment2`, `apresentador`, `plateia`, `cel2` |
 
@@ -210,6 +210,15 @@ tudo para o computador central. O endereço dele não pode mudar.
 
 Se o roteador não tiver reserva de endereço, o script do central fixa o IP
 (seção 3.2, opção `-IpFixo`).
+
+**Os aparelhos acham o central sozinhos**, como o OBS Blade acha o OBS: os atalhos
+**TRANSMITIR** dos notebooks e do computador das batalhas (Windows e Linux) e o RoboCam
+(versão 1.8) procuram na rede o computador cuja MediaMTX responde, testando primeiro o
+último endereço que usaram. Ao abrir o atalho, uma janela mostra "Procurando o computador
+central na rede..." por um instante e o OBS abre já transmitindo para o central achado. Se o
+central ainda estiver desligado, a janela espera e o OBS abre sozinho assim que ele
+aparecer; o RoboCam fica em **CONECTANDO…** e se conecta sozinho. Mesmo assim, reserve o
+endereço: com ele fixo, a busca é instantânea e o OBS Blade acha o central sempre no mesmo lugar.
 
 ### 2.5 Wi-Fi
 
@@ -459,7 +468,8 @@ envia a tela e o som do mesmo jeito (atalho **TRANSMITIR BATALHAS**).
 
 O script:
 - instala o OBS Studio, se faltar;
-- pergunta o **IP do computador central**: aperte Enter para `192.168.68.10`;
+- procura o **computador central** na rede; se ele estiver desligado, pergunta o
+  IP: aperte Enter para `192.168.68.10`;
 - cria no OBS o perfil e a coleção **Batalhas** (não mexe nos outros perfis):
   a tela inteira e o som do computador (mono), **1920x1080 a 30 fps, 8000 kbps**,
   enviados para o central com o nome `batalha`;
@@ -557,8 +567,9 @@ da Lívia). Notebook com Linux: use o comando do Linux (seção 0), que roda o
    com a subpasta `modelos`).
 2. Dê **duplo clique** em **`INSTALAR-COMENTARISTA.bat`**.
 3. Digite o **número** do comentarista (**1** no notebook da Maria, **2** no da Lívia) e aperte Enter.
-4. O script pergunta o **IP do computador central**: aperte Enter para
-   `192.168.68.10` (ou digite outro, se o central estiver em outro endereço).
+4. O script procura o **computador central** na rede. Se ele estiver desligado, o
+   script pergunta o IP: aperte Enter para `192.168.68.10` (ou digite outro). Tanto
+   faz: o atalho procura o central de novo a cada vez que abre.
 5. Quando o Windows pedir permissão de administrador, clique em **Sim**.
 6. Com o **headset ligado** e a **câmera destampada**, espere: o OBS abre
    sozinho por cerca de um minuto para conferir tudo. Não mexa nele e fale
@@ -729,7 +740,8 @@ sem limite de tempo. O código e as instruções de compilação ficam na pasta 
 ### 6.3 Configure
 
 Toque no título (**▸**) e em **CONFIG.**, preencha e toque em **SALVAR**. Em todos: **IP do
-computador da transmissão** = **`192.168.68.10`** (o central), **porta** `8890`,
+computador da transmissão** = **`192.168.68.10`** (o central; da versão 1.8 em diante é só o
+primeiro testado: se o central estiver em outro endereço, o RoboCam o acha sozinho), **porta** `8890`,
 **30 fps**, **taxa de bits adaptativa** marcada. Use a versão **1.2** (veja em
 Configurações → Apps → RoboCam): ela envia o som em **mono** e continua
 transmitindo em segundo plano. Nos celulares com uma versão mais antiga,
@@ -1513,7 +1525,7 @@ cima da versão antiga, a configuração não se perde):
 
 | Arquivo | Versão | Para quê |
 |---|---|---|
-| `apps/RoboCam.apk` | 1.7 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (seção 6) |
+| `apps/RoboCam.apk` | 1.8 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (seção 6) |
 | `apps/OBS-Blade.apk` | 4.3.0 | Controle do OBS do central pelo celular (seção 8.7) |
 
 ### O teste dos scripts no Windows

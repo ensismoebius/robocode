@@ -279,16 +279,8 @@ Passo "Conferindo o caminho até o central"
 Testar-Central $Servidor
 
 Passo "Criando os atalhos na Área de Trabalho"
-$shell = New-Object -ComObject WScript.Shell
-$desk = [Environment]::GetFolderPath("Desktop")
-$at = $shell.CreateShortcut((Join-Path $desk "TRANSMITIR BATALHAS.lnk"))
-$at.TargetPath = $OBS_EXE
-$at.WorkingDirectory = Split-Path -Parent $OBS_EXE      # o OBS precisa abrir de dentro da própria pasta
-$at.Arguments = "--profile `"$PERFIL`" --collection `"$COLECAO`" --startstreaming --disable-updater"
-$at.Description = "Abre o OBS e já começa a transmitir como $nome"
-$at.IconLocation = "$OBS_EXE,0"
-$at.Save()
-Ok "Atalho 'TRANSMITIR BATALHAS' (abre o OBS e já transmite)"
+Criar-Atalho-Transmitir "TRANSMITIR BATALHAS" "Procura o computador central na rede, abre o OBS e já transmite como $nome" $OBS_EXE $PERFIL $COLECAO (Join-Path $dirPerfil "service.json")
+Ok "Atalho 'TRANSMITIR BATALHAS' (acha o central na rede, abre o OBS e já transmite)"
 
 if ((Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.PhysicalMediaType -match "802\.11|Wireless" })) {
     Aviso "Este computador está no Wi-Fi. Para a tela das batalhas, use cabo de rede: são $TaxaKbps kbps sem parar."

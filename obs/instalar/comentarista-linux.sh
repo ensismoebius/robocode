@@ -116,10 +116,10 @@ passo "Caminho até o central"
 testar_central "$SERVIDOR"
 
 passo "Atalho"
-atalho "robocode-comentarista-$NUMERO.desktop" "Robocode · Transmitir comentarista $NUMERO" \
-	"Abre o OBS e já transmite como $NOME" \
+atalho_transmitir "robocode-comentarista-$NUMERO.desktop" "Robocode · Transmitir comentarista $NUMERO" \
+	"Procura o computador central na rede, abre o OBS e já transmite como $NOME" "$DIR_PERFIL/service.json" \
 	"systemd-inhibit --what=idle:sleep \"--why=Transmissão do Robocode\" obs --profile \"$PERFIL\" --collection \"$COLECAO\" --startstreaming --disable-updater"
-ok "'Robocode · Transmitir comentarista $NUMERO' (abre o OBS e já transmite)"
+ok "'Robocode · Transmitir comentarista $NUMERO' (acha o central na rede, abre o OBS e já transmite)"
 
 if grep -qE "dev wl" <<<"$(ip route get "$SERVIDOR" 2>/dev/null || true)"; then
 	aviso "este notebook chega ao central pelo Wi-Fi. Se puder, use cabo de rede (tutorial, seção 2.1)."

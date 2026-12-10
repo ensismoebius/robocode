@@ -51,6 +51,18 @@ flowchart LR
   400% e fala alta) apareceu e sumiu sozinho; MUDO apareceu. SEM SOM não pôde
   ser provocado (a sala estava em −29 dB mesmo com o volume em 25%) e MIC
   EXTERNO IGNORADO precisa de um microfone externo.
+- Acha o central na rede (versão 1.8, `Descoberta.kt`), como o OBS Blade acha o
+  OBS: ao tocar em TRANSMITIR, e de novo a cada falha de conexão, manda o
+  primeiro pacote do aperto de mão SRT (nada é transmitido) ao IP de CONFIG. e,
+  se ele não responder, a todos os endereços da rede do Wi-Fi de uma vez (até
+  /22), em grupos de 50 por socket (com mais, o envio trava esperando o ARP).
+  Quem responde é a MediaMTX do central: o endereço novo é guardado em CONFIG.
+  Testado num Moto g53 com o IP errado de propósito: achou o central, guardou o
+  endereço e transmitiu.
+- Imagem sempre deitada (versão 1.8): com a tela dividida (RoboCam ao lado do
+  OBS Blade), a RootEncoder passava a desenhar a câmera como retrato, espremida
+  no quadro 16:9; agora a orientação do envio é fixa em paisagem. Testado com a
+  tela do celular estreitada: o quadro que chega à MediaMTX não muda.
 - Troca entre câmera traseira e frontal; botão de mudo.
 - Pede confirmação antes de parar a transmissão: no botão PARAR, no CONFIG.
   e no botão voltar do celular.
