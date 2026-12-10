@@ -1035,8 +1035,8 @@ Em todas:
 | Arquivo local | **desmarcado** |
 | Buffering de rede | **0 MB** |
 | Opções do FFmpeg | `rtsp_transport=tcp` (seção 3.5) |
-| Atraso de reconexão | 1 s |
-| Usar decodificação de hardware quando disponível | marcado |
+| Atraso de reconexão | 5 s (1 s fazia o OBS tentar sem parar nas câmeras desligadas) |
+| Usar decodificação de hardware quando disponível | **desmarcado** (com várias câmeras ao mesmo tempo, o decodificador da placa travava e derrubava o OBS ao trocar de cena) |
 | Não mostrar nada quando terminar a reprodução | **marcado** |
 | Reiniciar reprodução quando a fonte se tornar ativa | **desmarcado** |
 

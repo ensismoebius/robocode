@@ -127,6 +127,14 @@ def central():
     for s in d["sources"]:
         if s["id"] == "ffmpeg_source" and str(s["settings"].get("input", "")).startswith("rtsp://"):
             s["settings"]["ffmpeg_options"] = "rtsp_transport=tcp"
+            # Software decoding: with 6+ cameras always decoding, a corrupt SRT packet in a GPU (D3D11VA)
+            # decoder froze and killed OBS while switching scenes. Slow reconnect: offline phones were
+            # retried every second.
+            s["settings"]["hw_decode"] = False
+            s["settings"]["reconnect_delay_sec"] = 5
+
+    for t in d.get("transitions", []):
+        if t["id"] == "obs_stinger_transition": t["settings"]["hw_decode"] = False
 
     # General camera: USB webcam plugged into the central PC
     cam = n["CAM geral"]
