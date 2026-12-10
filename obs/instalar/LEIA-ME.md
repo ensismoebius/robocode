@@ -148,7 +148,7 @@ Envia para o YouTube em **1280 × 720 a 2500 kbps, áudio mono a 96 kbps** (as c
   cada método de captura (automático, "Windows 10" e DXGI) e, se todos ficarem
   pretos, põe o OBS na placa de vídeo integrada e testa de novo; mede se o
   microfone manda som (o padrão do Windows primeiro, depois os outros).
-- Testa se o central responde (MediaMTX, TCP 8554) no IP informado.
+- Testa se a MediaMTX do central responde no IP informado: manda só o primeiro pacote do aperto de mão SRT para a porta 8890, a mesma que os aparelhos usam (ping e RTSP não servem, porque o Firewall do central pode bloqueá-los).
 - Cria o atalho **TRANSMITIR COMENTARISTA N**: abre o OBS e já começa a transmitir.
 
 Opções: `-Numero 2`, `-Servidor 192.168.68.10` (responde a pergunta do IP), `-Webcam "nome"` (preferida), `-Microfone "nome"`, `-TaxaKbps 3000`,
@@ -190,6 +190,7 @@ Os registros e as fotos do teste no Windows estão em
 | O que o teste **não** cobre | A janela do Windows pedindo permissão de administrador (no WinBoat ela está desligada), webcam, microfone e mesa de som de verdade (foram usados aparelhos de teste), notebooks com duas placas de vídeo de verdade (a troca para a placa integrada está no script, mas não foi vista funcionando) e a rede da escola. |
 | Conferência das fontes no Windows | **Testada** no WinBoat (OBS 33.0.3), com uma câmera e um microfone de teste repassados pelo RDP (um vídeo gerado e um tom, sem usar os aparelhos de ninguém). Comentarista: achou a câmera (que o Gerenciador de Dispositivos nem listava: o jeito antigo, pelo nome, falharia), a tela e o microfone (−35 dB). Nessa máquina o método automático da captura de tela dava **imagem preta**: o script passou sozinho para o método "Windows 10", e a foto da cena saiu com a tela inteira e a câmera no canto. Batalhas: tela e som do computador (tom a −18 dB). Central: câmera geral, mesa de som e página da abertura. Sem a câmera ou sem som, a linha sai **XX** com a explicação. A pergunta do Firewall não apareceu (conferido por fotos da tela durante o teste). O OBS fecha normalmente no fim. |
 | Conferência das fontes no Linux | **Testada** neste Linux numa pasta pessoal separada, numa tela X11 virtual: batalhas (captura XSHM e tom a −18 dB), comentarista e central com a webcam escondida (a linha sai **XX** com a explicação) e um microfone de teste (−35 dB). A página da abertura ficou preta na tela virtual (sem placa de vídeo) e o script desligou a aceleração do navegador sozinho, e aí ela apareceu. O OBS fecha normalmente (sem pedir "modo de segurança" depois). **Não testados:** a janela do Wayland para escolher a tela e uma webcam de verdade no Linux. |
+| Teste do central pelo SRT | **Testado** contra o central de verdade (192.168.68.58), daqui e do PowerShell 5.1 do WinBoat: a MediaMTX respondeu ao primeiro pacote do aperto de mão (nada foi transmitido); um endereço sem MediaMTX não respondeu. O teste antigo, pela porta 8554, dava "não respondeu" nesse central, que bloqueia RTSP e ping no Firewall. |
 | Pergunta do IP | **Testada**: recusa `abc` e `10.0.0.300`, Enter fica com `192.168.68.10`, aceita um IP digitado; `ROBOCODE_SERVIDOR` inválido para o script com uma mensagem clara. |
 
 Para refazer os modelos depois de mudar as cenas no Linux:

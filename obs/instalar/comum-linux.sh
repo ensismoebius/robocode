@@ -218,10 +218,14 @@ perguntar_servidor() {
 	done
 }
 
-# A MediaMTX do central atende em TCP 8554 (RTSP). Se responder, o endereço está certo e a rede chega lá.
+# Manda o primeiro pacote do aperto de mão SRT (só um "olá": nada é transmitido) para a porta 8890,
+# a mesma que os celulares e notebooks usam. Se a MediaMTX responder, o endereço está certo e a rede
+# chega lá. (Ping e RTSP não servem: o firewall do central pode bloqueá-los.)
 testar_central() {
-	if timeout 3 bash -c "exec 3<>/dev/tcp/$1/8554" 2>/dev/null; then
-		ok "o central ($1) respondeu: a MediaMTX está aberta e a rede chega lá"
+	local py
+	if [ -x "$HOME/.venv/bin/python" ]; then py="$HOME/.venv/bin/python"; else py=$(command -v python3 || true); fi
+	if [ -n "$py" ] && "$py" -I "$AQUI/conferir-fontes.py" --srt "$1"; then
+		ok "o central ($1) respondeu: a MediaMTX está aberta e a rede chega lá (SRT, porta 8890)"
 	else
 		aviso "o central ($1) não respondeu agora. Normal se ele estiver desligado ou com a MediaMTX fechada; no dia, confira que este computador e o central estão na mesma rede."
 	fi

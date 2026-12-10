@@ -14,6 +14,8 @@ Uso: python3 conferir-fontes.py PEDIDO.json
             "fontes": [{"nome": "Câmera", "tipo": "camera" | "tela" | "microfone" | "som-pc" | "pagina",
                         "preferir": "/dev/videoN" (câmera), "valor": "default" (microfone),
                         "so_este": true (microfone: não tentar outros), "opcional": true (só avisa)}]}
+Também: python3 conferir-fontes.py --srt IP  -> código 0 se a MediaMTX desse IP responder ao SRT.
+
 Saída: uma linha por fonte; código 0 se todas as obrigatórias funcionaram, 1 se não, 2 se não deu
 para conversar com o OBS.
 """
@@ -388,7 +390,25 @@ def fechar_obs(processo, segundos=20):
     return "fechou"
 
 
+def srt_responde(ip, porta=8890, espera=2.5):
+    """Manda o primeiro pacote do aperto de mão SRT (só um "olá": nada é transmitido) e espera a resposta."""
+    cab = struct.pack(">IIII", 0x80000000, 0, 0, 0)        # pacote de controle, tipo 0 = aperto de mão
+    cif = struct.pack(">IHHIIIIII", 4, 0, 2, random.getrandbits(31), 1500, 8192, 1, random.getrandbits(31), 0)
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.settimeout(espera)
+    try:
+        s.sendto(cab + cif + bytes([127, 0, 0, 1]) + bytes(12), (ip, porta))
+        dados, _ = s.recvfrom(2048)
+        return len(dados) >= 24 and dados[0] == 0x80
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
 def main():
+    if sys.argv[1] == "--srt":
+        return 0 if srt_responde(sys.argv[2]) else 1
     with open(sys.argv[1], encoding="utf-8") as a:
         pedido = json.load(a)
     cfg = os.path.expanduser(pedido["cfg"])

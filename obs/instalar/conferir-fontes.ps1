@@ -490,12 +490,29 @@ function Perguntar-Servidor([string]$sugerido) {
     }
 }
 
-# A MediaMTX do central atende em TCP 8554 (RTSP). Se responder, o endereço está certo e a rede chega lá.
-function Testar-Central([string]$ip) {
-    $c = New-Object Net.Sockets.TcpClient
+# Manda o primeiro pacote do aperto de mão SRT (só um "olá": nada é transmitido) para a porta 8890,
+# a mesma que os celulares e notebooks usam. Se a MediaMTX responder, o endereço está certo e a rede
+# chega lá. (Ping e RTSP não servem: o Firewall do Windows do central pode bloqueá-los.)
+function Testar-Central([string]$ip, [int]$porta = 8890) {
+    $p = New-Object byte[] 64
+    function Por32([int]$pos, [uint32]$v) { for ($i = 0; $i -lt 4; $i++) { $p[$pos + $i] = [byte](($v -shr (24 - 8 * $i)) -band 0xFF) } }
+    $p[0] = 0x80                            # pacote de controle, tipo 0 = aperto de mão
+    Por32 16 4                              # versão 4 (fase de indução)
+    Por32 20 2                              # sem criptografia; extensão 2
+    Por32 24 ([uint32](Get-Random -Maximum 0x7FFFFFFF))
+    Por32 28 1500; Por32 32 8192; Por32 36 1  # MTU, janela, tipo 1 = indução
+    Por32 40 ([uint32](Get-Random -Maximum 0x7FFFFFFF))
+    $p[48] = 127; $p[51] = 1
+    $u = New-Object Net.Sockets.UdpClient
+    $ok = $false
     try {
-        $ok = $c.ConnectAsync($ip, 8554).Wait(2500) -and $c.Connected
-    } catch { $ok = $false } finally { $c.Dispose() }
-    if ($ok) { Ok "O central ($ip) respondeu: a MediaMTX está aberta e a rede chega lá" }
+        $u.Client.ReceiveTimeout = 2500
+        $u.Connect($ip, $porta)
+        [void]$u.Send($p, $p.Length)
+        $de = New-Object Net.IPEndPoint([Net.IPAddress]::Any, 0)
+        $r = $u.Receive([ref]$de)
+        $ok = $r.Length -ge 24 -and $r[0] -eq 0x80
+    } catch { $ok = $false } finally { $u.Close() }
+    if ($ok) { Ok "O central ($ip) respondeu: a MediaMTX está aberta e a rede chega lá (SRT, porta $porta)" }
     else { Aviso "O central ($ip) não respondeu agora. Normal se ele estiver desligado ou com a MediaMTX fechada; no dia, confira que este computador e o central estão na mesma rede." }
 }
