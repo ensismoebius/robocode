@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -34,6 +35,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     const val SEM_SOM_DB = -55f         // quieter than this for a while: microphone dead or unplugged
     const val SEM_SOM_MS = 3000L
     const val MOSTRA_ALTO_MS = 1500L
+    const val REPETICOES_POR_PASSO = 5  // a held key repeats every ~50 ms: one volume step per ~250 ms
   }
 
   private lateinit var preview: SurfaceView
@@ -253,12 +255,29 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     atualizarMicrofone()
   }
 
-  /** One step (about 3 dB) up or down in the volume list */
   private fun mudarVolume(direcao: Int) {
-    val s = servico ?: return
-    val passos = TratamentoAudio.VOLUMES
-    val atual = passos.indexOfFirst { it >= s.volumePct }.let { if (it < 0) passos.lastIndex else it }
-    s.definirVolume(passos[(atual + direcao).coerceIn(0, passos.lastIndex)])
+    servico?.mudarVolume(direcao)
+  }
+
+  /**
+   * The phone's own volume keys change the MICROPHONE volume while RoboCam is open, so the operator can
+   * adjust it by feel during an interview. RoboCam plays no sound, so nothing is lost.
+   */
+  override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+    val direcao = direcaoDaTecla(keyCode) ?: return super.onKeyDown(keyCode, event)
+    // Held down: one step about every quarter second instead of racing to the end of the list
+    if (event.repeatCount % REPETICOES_POR_PASSO == 0) mudarVolume(direcao)
+    return true
+  }
+
+  override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+    direcaoDaTecla(keyCode) != null || super.onKeyUp(keyCode, event)
+
+  private fun direcaoDaTecla(keyCode: Int): Int? = when {
+    servico == null -> null
+    keyCode == KeyEvent.KEYCODE_VOLUME_UP -> +1
+    keyCode == KeyEvent.KEYCODE_VOLUME_DOWN -> -1
+    else -> null
   }
 
   private fun atualizarAjustesDeSom(s: Transmissao) {
@@ -267,13 +286,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     txtVolume.setTextColor(getColor(if (pct == 100) R.color.text else R.color.accent))
     bVolMenos.isEnabled = pct > TratamentoAudio.VOLUMES.first()
     bVolMais.isEnabled = pct < TratamentoAudio.VOLUMES.last()
-    bFiltro.setText(
-      when (s.filtro) {
-        TratamentoAudio.Filtro.DESLIGADO -> R.string.filtro_desligado
-        TratamentoAudio.Filtro.LEVE -> R.string.filtro_leve
-        TratamentoAudio.Filtro.FORTE -> R.string.filtro_forte
-      },
-    )
+    bFiltro.setText(s.filtro.rotulo)
     bFiltro.setTextColor(getColor(if (s.filtro == TratamentoAudio.Filtro.DESLIGADO) R.color.text else R.color.accent))
   }
 

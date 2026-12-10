@@ -768,6 +768,16 @@ microfone com a transmissão no ar: o RoboCam troca na hora.
   - **O filtro é só para voz.** Ele entende como "fundo" um som que continua
     igual por vários segundos. Por isso, no celular do palco (`cel2`, banda),
     deixe **SEM FILTRO**: a música seria abaixada.
+- **Mudar o volume sem olhar para a tela** (versão 1.5), durante uma
+  entrevista ou com outro app na frente:
+  - com o RoboCam aberto, **os botões de volume do próprio celular** sobem e
+    descem o volume do **microfone** (o RoboCam não toca som, então nada se
+    perde). Segurando o botão, anda um passo a cada ¼ de segundo;
+  - com outro app na frente (o OBS Blade, por exemplo), puxe a barra de
+    notificações. A notificação **"… ao vivo"** mostra o volume e o filtro
+    (`VOL 140% · FILTRO LEVE`) e tem os botões **VOL −** e **VOL +**. Se os
+    botões não aparecerem, toque na setinha da notificação para abri-la.
+  - Em qualquer dos três jeitos, a mudança chega ao ar em cerca de 1 segundo.
 
 **Antes do evento:**
 1. Ligue o microfone que vai usar e transmita.
@@ -781,7 +791,8 @@ microfone com a transmissão no ar: o RoboCam troca na hora.
    aproxime as mesas do roteador ou mude o roteador de lugar.
 5. Abra o OBS Blade por cima do RoboCam e confira que a voz continua no ar.
 6. **Volume:** se a barra ficar quase sempre abaixo do verde (voz baixa, o
-   entrevistado longe), suba com **+**; se acender **ALTO DEMAIS**, desça com **−**.
+   entrevistado longe), suba com **+** (ou com o botão de volume do celular);
+   se acender **ALTO DEMAIS**, desça com **−**.
 7. **Filtro:** com o barulho do evento, ouça no central com **SEM FILTRO**,
    **FILTRO LEVE** e **FILTRO FORTE** e fique com o que deixa a voz mais clara.
    Comece pelo **LEVE**. Se a banda tocar perto das mesas, compare também com
@@ -1430,7 +1441,7 @@ cima da versão antiga, a configuração não se perde):
 
 | Arquivo | Versão | Para quê |
 |---|---|---|
-| `apps/RoboCam.apk` | 1.4 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (seção 6) |
+| `apps/RoboCam.apk` | 1.5 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (seção 6) |
 | `apps/OBS-Blade.apk` | 4.3.0 | Controle do OBS do central pelo celular (seção 8.7) |
 
 ### O teste dos scripts no Windows

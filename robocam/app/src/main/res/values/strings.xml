@@ -46,7 +46,10 @@
 
   <string name="canal_transmissao">Transmissão ao vivo</string>
   <string name="notificacao_titulo">%1$s ao vivo</string>
-  <string name="notificacao_texto">Transmitindo para %1$s. Toque para abrir o RoboCam.</string>
+  <string name="notificacao_texto">%1$s · %2$s · para %3$s</string>
+  <string name="notificacao_mudo">MICROFONE MUDO</string>
+  <string name="notificacao_vol_menos">VOL −</string>
+  <string name="notificacao_vol_mais">VOL +</string>
 
   <string name="titulo_config">CONFIGURAÇÃO</string>
   <string name="rotulo_servidor">IP do computador da transmissão</string>

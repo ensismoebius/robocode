@@ -35,6 +35,11 @@ flowchart LR
     contar como fundo: use o filtro só nos celulares de voz.
   - Tudo em `TratamentoAudio.kt`, que também mede o som para a barra. Sem
     filtro e em 100%, o som passa sem nenhuma alteração.
+- Volume sem olhar para a tela (versão 1.5): com o RoboCam aberto, os botões
+  de volume do celular mudam o volume do microfone (segurando, um passo a cada
+  ¼ s); com outro app na frente, a notificação "ao vivo" mostra volume e filtro
+  e tem os botões **VOL −** e **VOL +**. Os três caminhos usam
+  `Transmissao.mudarVolume`.
 - Opção de redução de ruído do Android (desligada por padrão), em CONFIG.
 - Troca entre câmera traseira e frontal; botão de mudo.
 - Pede confirmação antes de parar a transmissão: no botão PARAR, no CONFIG.
@@ -97,9 +102,21 @@ microfone entrega:
 | "Sílabas" de −20 dBFS sobre o fundo | o meio de cada sílaba fica a 1 dB do original; os primeiros 20 ms perdem menos de 2 dB |
 | Barra de som | mostra o nível já com o volume |
 
-A tela foi conferida num celular; a medição do som recebido pelo computador
-com o app no ar ficou para depois (o celular de teste estava transmitindo a
-PLATEIA).
+Versão 1.5, no celular de teste (TrebleDroid, Android 14), transmitindo para
+uma MediaMTX de teste e medindo no computador o som recebido:
+
+- os botões de volume do celular mudaram o VOL na tela (100 → 140 → 200 →
+  140%) sem mexer no volume de mídia do aparelho;
+- com a tela inicial na frente, **VOL +** e **VOL −** na notificação mudaram o
+  volume e o texto da notificação, sem reiniciar o cronômetro;
+- fala gravada em laço, alternando 100% e 200% pela notificação: os trechos de
+  100% chegaram a cerca de −14,5 dB e os de 200% a −9 dB (+5,5 dB; o
+  limitador apara um pouco os picos). A mudança chegou ao ar ~1 s após o toque;
+- o filtro trocou no ar (confirmado no texto da notificação), mas o efeito
+  dele não pôde ser medido: havia pessoas falando na sala (que o filtro
+  corretamente trata como voz) e o controle automático de ganho do Android
+  mudava o nível sozinho. Um tom contínuo também não serve: o próprio Android
+  o corta como ruído. O efeito do filtro fica provado pelos testes acima.
 
 **Não testado:** microfone externo de verdade (a troca automática de microfone
 e o nome mostrado dependem dele), outros modelos de celular e

@@ -52,6 +52,8 @@ class Transmissao : Service(), ConnectChecker {
     const val ESPERA_RECONEXAO_MS = 2000L
     const val CANAL = "transmissao"
     const val NOTIFICACAO = 1
+    const val ACAO_VOL_MENOS = "br.etec.robocam.VOL_MENOS"
+    const val ACAO_VOL_MAIS = "br.etec.robocam.VOL_MAIS"
   }
 
   var config: Config? = null
@@ -84,6 +86,8 @@ class Transmissao : Service(), ConnectChecker {
   private val travasWifi = mutableListOf<WifiManager.WifiLock>()
   private val principal = Handler(Looper.getMainLooper())
   private val som = TratamentoAudio()
+  /** Wall-clock time the notification's chronometer counts from; kept so updates do not reset it */
+  private var inicioNotificacao = 0L
   private val audio by lazy { getSystemService(AudioManager::class.java) }
 
   /** Plugging or unplugging a microphone, even on air, switches to it at once */
@@ -110,8 +114,16 @@ class Transmissao : Service(), ConnectChecker {
 
   override fun onBind(intent: Intent): IBinder = Ligacao()
 
-  // Only started while on air; if Android kills the process the operator presses TRANSMITIR again
-  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_NOT_STICKY
+  // Only started while on air; if Android kills the process the operator presses TRANSMITIR again.
+  // The − and + buttons on the notification also arrive here, so the volume changes with any app in front.
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    when (intent?.action) {
+      ACAO_VOL_MENOS -> mudarVolume(-1)
+      ACAO_VOL_MAIS -> mudarVolume(+1)
+    }
+    if (!querTransmitir) stopSelf(startId)   // a late tap after PARAR must not keep the service running
+    return START_NOT_STICKY
+  }
 
   override fun onDestroy() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) audio.unregisterAudioDeviceCallback(vigiaMicrofones)
@@ -203,6 +215,7 @@ class Transmissao : Service(), ConnectChecker {
     val mic = stream?.audioSource as? MicrophoneSource ?: return
     if (mic.isMuted()) mic.unMute() else mic.mute()
     avisar()
+    atualizarNotificacao()
   }
 
   fun trocarCamera() {
@@ -219,6 +232,14 @@ class Transmissao : Service(), ConnectChecker {
     som.ganho = pct / 100f
     Config.salvarVolume(this, pct)
     avisar()
+    atualizarNotificacao()
+  }
+
+  /** One step (about 3 dB) up (+1) or down (-1) in [TratamentoAudio.VOLUMES]: screen, volume keys and notification */
+  fun mudarVolume(direcao: Int) {
+    val passos = TratamentoAudio.VOLUMES
+    val atual = passos.indexOfFirst { it >= volumePct }.let { if (it < 0) passos.lastIndex else it }
+    definirVolume(passos[(atual + direcao).coerceIn(0, passos.lastIndex)])
   }
 
   /** Noise filter; takes effect at once, even on air, and is remembered */
@@ -228,6 +249,7 @@ class Transmissao : Service(), ConnectChecker {
     som.filtro = f
     Config.salvarFiltro(this, f)
     avisar()
+    atualizarNotificacao()
   }
 
   /**
@@ -270,35 +292,14 @@ class Transmissao : Service(), ConnectChecker {
   // Foreground: notification + camera/microphone allowed in the background
 
   private fun entrarEmPrimeiroPlano(c: Config) {
-    val gerenciador = getSystemService(NotificationManager::class.java)
+    val gerenciador = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       gerenciador.createNotificationChannel(
         NotificationChannel(CANAL, getString(R.string.canal_transmissao), NotificationManager.IMPORTANCE_LOW)
       )
     }
-    val abrir = PendingIntent.getActivity(
-      this, 0,
-      Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0,
-    )
-    val construtor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      Notification.Builder(this, CANAL)
-    } else {
-      @Suppress("DEPRECATION")
-      Notification.Builder(this)
-    }
-    construtor
-      .setSmallIcon(R.drawable.ic_notificacao)
-      .setContentTitle(getString(R.string.notificacao_titulo, c.nome.uppercase(Locale.ROOT)))
-      .setContentText(getString(R.string.notificacao_texto, c.servidor))
-      .setContentIntent(abrir)
-      .setOngoing(true)
-      .setShowWhen(true)
-      .setUsesChronometer(true)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      construtor.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-    }
-    val notificacao = construtor.build()
+    inicioNotificacao = System.currentTimeMillis()
+    val notificacao = montarNotificacao(c)
     try {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         startForeground(
@@ -311,6 +312,54 @@ class Transmissao : Service(), ConnectChecker {
     } catch (e: RuntimeException) {
       // Still streams; it only stops if RoboCam leaves the screen
       Log.w(TAG, "startForeground falhou", e)
+    }
+  }
+
+  /** "ao vivo" notification with the volume, the filter and − / + buttons that work with any app in front */
+  private fun montarNotificacao(c: Config): Notification {
+    val imutavel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+    val abrir = PendingIntent.getActivity(
+      this, 0,
+      Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+      imutavel,
+    )
+    fun acao(qual: String, codigo: Int) =
+      PendingIntent.getService(this, codigo, Intent(this, Transmissao::class.java).setAction(qual), imutavel)
+    val construtor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      Notification.Builder(this, CANAL)
+    } else {
+      @Suppress("DEPRECATION")
+      Notification.Builder(this)
+    }
+    val volume = if (mudo) getString(R.string.notificacao_mudo) else getString(R.string.volume, volumePct)
+    construtor
+      .setSmallIcon(R.drawable.ic_notificacao)
+      .setContentTitle(getString(R.string.notificacao_titulo, c.nome.uppercase(Locale.ROOT)))
+      .setContentText(getString(R.string.notificacao_texto, volume, getString(filtro.rotulo), c.servidor))
+      .setContentIntent(abrir)
+      .setOngoing(true)
+      .setOnlyAlertOnce(true)
+      .setWhen(inicioNotificacao)
+      .setShowWhen(true)
+      .setUsesChronometer(true)
+    @Suppress("DEPRECATION")   // the replacement needs Android 6; this one works from Android 5
+    construtor
+      .addAction(R.drawable.ic_notificacao, getString(R.string.notificacao_vol_menos), acao(ACAO_VOL_MENOS, 1))
+      .addAction(R.drawable.ic_notificacao, getString(R.string.notificacao_vol_mais), acao(ACAO_VOL_MAIS, 2))
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      construtor.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+    }
+    return construtor.build()
+  }
+
+  /** Shows the new volume, filter or mute on the notification; only while on air (otherwise there is none) */
+  private fun atualizarNotificacao() {
+    val c = config ?: return
+    if (!querTransmitir) return
+    try {
+      (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICACAO, montarNotificacao(c))
+    } catch (e: RuntimeException) {
+      Log.w(TAG, "notificação não atualizada", e)
     }
   }
 
@@ -385,3 +434,11 @@ class Transmissao : Service(), ConnectChecker {
     }
   }
 }
+
+/** Text of the filter, on the button and on the notification */
+val TratamentoAudio.Filtro.rotulo: Int
+  get() = when (this) {
+    TratamentoAudio.Filtro.DESLIGADO -> R.string.filtro_desligado
+    TratamentoAudio.Filtro.LEVE -> R.string.filtro_leve
+    TratamentoAudio.Filtro.FORTE -> R.string.filtro_forte
+  }
