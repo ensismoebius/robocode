@@ -93,6 +93,62 @@
           android:textSize="13sp"
           android:textStyle="bold" />
     </LinearLayout>
+
+    <!-- Microphone volume and noise filter: they change at once, even on air -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+      <Button
+          android:id="@+id/b_vol_menos"
+          style="@style/Botao"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="0dp"
+          android:minWidth="52dp"
+          android:minHeight="44dp"
+          android:paddingLeft="8dp"
+          android:paddingRight="8dp"
+          android:text="@string/volume_menos"
+          android:textSize="20sp" />
+
+      <TextView
+          android:id="@+id/txt_volume"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:fontFamily="monospace"
+          android:gravity="center"
+          android:minWidth="96dp"
+          android:textColor="@color/text"
+          android:textSize="14sp"
+          android:textStyle="bold" />
+
+      <Button
+          android:id="@+id/b_vol_mais"
+          style="@style/Botao"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="0dp"
+          android:minWidth="52dp"
+          android:minHeight="44dp"
+          android:paddingLeft="8dp"
+          android:paddingRight="8dp"
+          android:text="@string/volume_mais"
+          android:textSize="20sp" />
+
+      <Button
+          android:id="@+id/b_filtro"
+          style="@style/Botao"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="12dp"
+          android:layout_marginTop="0dp"
+          android:minHeight="44dp"
+          android:text="@string/filtro_desligado" />
+    </LinearLayout>
   </LinearLayout>
 
   <LinearLayout

@@ -24,7 +24,18 @@ flowchart LR
   em vermelho se um microfone externo está ligado mas não está sendo usado.
 - Barra de som (versão 1.3), com o volume que vai para o ar: verde, amarelo,
   vermelho; avisos **ALTO DEMAIS**, **SEM SOM** (3 s em silêncio) e **MUDO**.
-- Opção de redução de ruído do Android (desligada por padrão).
+- Volume do microfone e filtro de ruído (versão 1.4), na tela principal, que
+  mudam na hora, mesmo no ar, e ficam guardados:
+  - volume de 25% a 400% (passos de ~3 dB), com um limitador suave acima de
+    −1 dBFS: a voz forte é arredondada em vez de estourar;
+  - filtro **LEVE** ou **FORTE**: passa-altas de 100 ou 150 Hz (vento,
+    manuseio, zumbido) e um expansor que abaixa o fundo em 8 ou 18 dB quando
+    ninguém fala. O ruído de fundo é estimado sozinho (o nível mais baixo dos
+    últimos instantes). Um som contínuo por vários segundos (música) passa a
+    contar como fundo: use o filtro só nos celulares de voz.
+  - Tudo em `TratamentoAudio.kt`, que também mede o som para a barra. Sem
+    filtro e em 100%, o som passa sem nenhuma alteração.
+- Opção de redução de ruído do Android (desligada por padrão), em CONFIG.
 - Troca entre câmera traseira e frontal; botão de mudo.
 - Pede confirmação antes de parar a transmissão: no botão PARAR, no CONFIG.
   e no botão voltar do celular.
@@ -70,6 +81,25 @@ Versão 1.3, no mesmo celular, com o microfone do próprio celular:
 - com MUDO, o PC recebeu silêncio total (−91 dB) e o app mostrou **MUDO**;
 - com a redução de ruído ligada, o Android ativou o efeito, mas o ruído do
   ambiente (−35 dB) não mudou de forma medível em casa.
+
+Versão 1.4, o volume e o filtro: testes automáticos em
+`app/src/test/.../TratamentoAudioTest.kt` (rodam no computador:
+`./gradlew testDebugUnitTest`), com sinais de teste enviados em blocos como o
+microfone entrega:
+
+| Teste | Resultado exigido |
+|---|---|
+| Sem filtro e em 100% | nenhum byte muda |
+| Volume 200% | sobe 6,0 dB (±0,1) |
+| Volume 400% num tom de −6 dBFS | o pico fica entre −1 e 0 dBFS, sem virar o sinal |
+| Filtro com zumbido de 50 Hz e voz de 1 kHz | o zumbido cai mais de 11 dB em relação à voz |
+| Fundo de −50 dBFS sem ninguém falando | cai mais de 6 dB (LEVE) e de 14 dB (FORTE) |
+| "Sílabas" de −20 dBFS sobre o fundo | o meio de cada sílaba fica a 1 dB do original; os primeiros 20 ms perdem menos de 2 dB |
+| Barra de som | mostra o nível já com o volume |
+
+A tela foi conferida num celular; a medição do som recebido pelo computador
+com o app no ar ficou para depois (o celular de teste estava transmitindo a
+PLATEIA).
 
 **Não testado:** microfone externo de verdade (a troca automática de microfone
 e o nome mostrado dependem dele), outros modelos de celular e

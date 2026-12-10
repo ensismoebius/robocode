@@ -41,6 +41,22 @@ data class Config(
   companion object {
     private const val ARQUIVO = "robocam"
 
+    // Volume and noise filter are changed on the main screen, even on air, so they live apart from the
+    // settings screen (saving there does not reset them)
+    fun lerVolume(context: Context): Int =
+      context.getSharedPreferences(ARQUIVO, Context.MODE_PRIVATE).getInt("volume", 100)
+
+    fun salvarVolume(context: Context, pct: Int) =
+      context.getSharedPreferences(ARQUIVO, Context.MODE_PRIVATE).edit().putInt("volume", pct).apply()
+
+    fun lerFiltro(context: Context): TratamentoAudio.Filtro {
+      val nome = context.getSharedPreferences(ARQUIVO, Context.MODE_PRIVATE).getString("filtro", null)
+      return TratamentoAudio.Filtro.entries.firstOrNull { it.name == nome } ?: TratamentoAudio.Filtro.DESLIGADO
+    }
+
+    fun salvarFiltro(context: Context, f: TratamentoAudio.Filtro) =
+      context.getSharedPreferences(ARQUIVO, Context.MODE_PRIVATE).edit().putString("filtro", f.name).apply()
+
     val RESOLUCOES = listOf(1920 to 1080, 1280 to 720, 854 to 480)
 
     fun carregar(context: Context): Config {

@@ -48,6 +48,10 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
   private lateinit var bMudo: Button
   private lateinit var bCamera: Button
   private lateinit var bConfig: Button
+  private lateinit var bVolMenos: Button
+  private lateinit var bVolMais: Button
+  private lateinit var txtVolume: TextView
+  private lateinit var bFiltro: Button
 
   private var servico: Transmissao? = null
   private var superficiePronta = false
@@ -105,6 +109,10 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     bMudo = findViewById(R.id.b_mudo)
     bCamera = findViewById(R.id.b_camera)
     bConfig = findViewById(R.id.b_config)
+    bVolMenos = findViewById(R.id.b_vol_menos)
+    bVolMais = findViewById(R.id.b_vol_mais)
+    txtVolume = findViewById(R.id.txt_volume)
+    bFiltro = findViewById(R.id.b_filtro)
 
     preview.holder.addCallback(this)
     bTransmitir.setOnClickListener {
@@ -113,6 +121,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
     bMudo.setOnClickListener { servico?.alternarMudo() }
     bCamera.setOnClickListener { servico?.trocarCamera() }
+    bVolMenos.setOnClickListener { mudarVolume(-1) }
+    bVolMais.setOnClickListener { mudarVolume(+1) }
+    bFiltro.setOnClickListener {
+      val s = servico ?: return@setOnClickListener
+      val todos = TratamentoAudio.Filtro.entries
+      s.definirFiltro(todos[(s.filtro.ordinal + 1) % todos.size])
+    }
     bConfig.setOnClickListener {
       if (servico?.aoVivo == true) {
         confirmarParada(R.string.confirmar_config) { servico?.parar(); abrirConfig() }
@@ -233,8 +248,33 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     txtInfo.text = s.info
     bMudo.setText(if (s.mudo) R.string.mic_mudo else R.string.mic_ligado)
     bMudo.isActivated = s.mudo
+    atualizarAjustesDeSom(s)
     atualizarTempo()
     atualizarMicrofone()
+  }
+
+  /** One step (about 3 dB) up or down in the volume list */
+  private fun mudarVolume(direcao: Int) {
+    val s = servico ?: return
+    val passos = TratamentoAudio.VOLUMES
+    val atual = passos.indexOfFirst { it >= s.volumePct }.let { if (it < 0) passos.lastIndex else it }
+    s.definirVolume(passos[(atual + direcao).coerceIn(0, passos.lastIndex)])
+  }
+
+  private fun atualizarAjustesDeSom(s: Transmissao) {
+    val pct = s.volumePct
+    txtVolume.text = getString(R.string.volume, pct)
+    txtVolume.setTextColor(getColor(if (pct == 100) R.color.text else R.color.accent))
+    bVolMenos.isEnabled = pct > TratamentoAudio.VOLUMES.first()
+    bVolMais.isEnabled = pct < TratamentoAudio.VOLUMES.last()
+    bFiltro.setText(
+      when (s.filtro) {
+        TratamentoAudio.Filtro.DESLIGADO -> R.string.filtro_desligado
+        TratamentoAudio.Filtro.LEVE -> R.string.filtro_leve
+        TratamentoAudio.Filtro.FORTE -> R.string.filtro_forte
+      },
+    )
+    bFiltro.setTextColor(getColor(if (s.filtro == TratamentoAudio.Filtro.DESLIGADO) R.color.text else R.color.accent))
   }
 
   private fun atualizarTempo() {

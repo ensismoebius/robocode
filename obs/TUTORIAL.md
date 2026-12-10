@@ -755,6 +755,19 @@ microfone com a transmissão no ar: o RoboCam troca na hora.
     desligado, plugue frouxo) ou ninguém está falando;
   - **MUDO**: o botão MIC está desligado e nada vai para o ar.
   A barra só funciona com a câmera no ar.
+- **Volume e filtro de ruído** (versão 1.4), logo abaixo da barra. Mudam na
+  hora, com a transmissão no ar, e o RoboCam lembra deles:
+  - **−** e **+**: o volume do microfone, de 25% a 400%, em passos de cerca
+    de 3 dB (200% = o dobro). Acima de 100%, a voz forte é arredondada em vez
+    de estourar. A barra mostra o som já com o volume aplicado;
+  - **SEM FILTRO** → **FILTRO LEVE** → **FILTRO FORTE** (cada toque passa
+    para o próximo). O filtro corta os graves que não são voz (vento, pancadas
+    no celular, zumbido da rede elétrica: abaixo de 100 Hz no leve, 150 Hz no
+    forte) e, quando ninguém fala, abaixa o barulho do fundo (8 dB no leve,
+    18 dB no forte). A voz passa inteira, desde o começo de cada palavra.
+  - **O filtro é só para voz.** Ele entende como "fundo" um som que continua
+    igual por vários segundos. Por isso, no celular do palco (`cel2`, banda),
+    deixe **SEM FILTRO**: a música seria abaixada.
 
 **Antes do evento:**
 1. Ligue o microfone que vai usar e transmita.
@@ -767,10 +780,13 @@ microfone com a transmissão no ar: o RoboCam troca na hora.
    picotar ou o RoboCam mostrar **RECONECTANDO**, o Wi-Fi não chega lá:
    aproxime as mesas do roteador ou mude o roteador de lugar.
 5. Abra o OBS Blade por cima do RoboCam e confira que a voz continua no ar.
-6. Se a banda tocar perto das mesas, teste em CONFIG. a opção **Redução de
-   ruído do Android**: transmita com ela ligada e desligada e ouça qual fica
-   melhor no central. Ela pode deixar a voz abafada; em casa não fez diferença
-   medível no ruído do ambiente.
+6. **Volume:** se a barra ficar quase sempre abaixo do verde (voz baixa, o
+   entrevistado longe), suba com **+**; se acender **ALTO DEMAIS**, desça com **−**.
+7. **Filtro:** com o barulho do evento, ouça no central com **SEM FILTRO**,
+   **FILTRO LEVE** e **FILTRO FORTE** e fique com o que deixa a voz mais clara.
+   Comece pelo **LEVE**. Se a banda tocar perto das mesas, compare também com
+   a **Redução de ruído do Android** (em CONFIG.); ela pode deixar a voz
+   abafada e, em casa, não fez diferença medível.
 
 No OBS do central, `CAM apresentador` já vem com **Compressor** e **Limitador**
 (seção 7.2): a voz de quem está longe do microfone sobe um pouco e a de quem
@@ -1414,7 +1430,7 @@ cima da versão antiga, a configuração não se perde):
 
 | Arquivo | Versão | Para quê |
 |---|---|---|
-| `apps/RoboCam.apk` | 1.3 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (seção 6) |
+| `apps/RoboCam.apk` | 1.4 | Câmera e microfone dos celulares do palco, da plateia e do apresentador (seção 6) |
 | `apps/OBS-Blade.apk` | 4.3.0 | Controle do OBS do central pelo celular (seção 8.7) |
 
 ### O teste dos scripts no Windows

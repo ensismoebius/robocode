@@ -29,6 +29,7 @@ import com.pedro.encoder.input.sources.video.Camera2Source
 import com.pedro.library.generic.GenericStream
 import com.pedro.library.util.QueueAwareBitrateAdapter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Owns the camera, the microphone and the SRT connection.
@@ -82,7 +83,7 @@ class Transmissao : Service(), ConnectChecker {
   private var travaCpu: PowerManager.WakeLock? = null
   private val travasWifi = mutableListOf<WifiManager.WifiLock>()
   private val principal = Handler(Looper.getMainLooper())
-  private val medidor = MedidorAudio()
+  private val som = TratamentoAudio()
   private val audio by lazy { getSystemService(AudioManager::class.java) }
 
   /** Plugging or unplugging a microphone, even on air, switches to it at once */
@@ -101,6 +102,8 @@ class Transmissao : Service(), ConnectChecker {
 
   override fun onCreate() {
     super.onCreate()
+    som.ganho = Config.lerVolume(this) / 100f
+    som.filtro = Config.lerFiltro(this)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) audio.registerAudioDeviceCallback(vigiaMicrofones, principal)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) audio.registerAudioRecordingCallback(vigiaGravacao, principal)
   }
@@ -142,7 +145,7 @@ class Transmissao : Service(), ConnectChecker {
       return false
     }
     s.getStreamClient().setReTries(Int.MAX_VALUE)
-    (s.audioSource as? MicrophoneSource)?.setAudioEffect(medidor)
+    (s.audioSource as? MicrophoneSource)?.setAudioEffect(som)
     stream = s
     escolherMicrofone()
     adaptador = if (c.adaptativo) {
@@ -207,7 +210,25 @@ class Transmissao : Service(), ConnectChecker {
   }
 
   /** Loudest sound sent since the last call, in dBFS; null while the microphone is not running */
-  fun lerNivelDb(): Float? = medidor.lerPicoDb()
+  fun lerNivelDb(): Float? = som.lerPicoDb()
+
+  /** Microphone volume in percent; takes effect at once, even on air, and is remembered */
+  val volumePct get() = (som.ganho * 100).roundToInt()
+
+  fun definirVolume(pct: Int) {
+    som.ganho = pct / 100f
+    Config.salvarVolume(this, pct)
+    avisar()
+  }
+
+  /** Noise filter; takes effect at once, even on air, and is remembered */
+  val filtro get() = som.filtro
+
+  fun definirFiltro(f: TratamentoAudio.Filtro) {
+    som.filtro = f
+    Config.salvarFiltro(this, f)
+    avisar()
+  }
 
   /**
    * Prefers an external microphone: USB-C (also wireless kit receivers), then P2 with a wire.

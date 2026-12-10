@@ -25,6 +25,12 @@
   <string name="nivel_mudo">MUDO</string>
   <string name="nivel_sem_som">SEM SOM</string>
   <string name="nivel_estourando">ALTO DEMAIS</string>
+  <string name="volume">VOL %1$d%%</string>
+  <string name="volume_menos">−</string>
+  <string name="volume_mais">+</string>
+  <string name="filtro_desligado">SEM FILTRO</string>
+  <string name="filtro_leve">FILTRO LEVE</string>
+  <string name="filtro_forte">FILTRO FORTE</string>
 
   <string name="confirmar_titulo">%1$s está transmitindo</string>
   <string name="confirmar_parar">Parar a transmissão? A imagem desta câmera some do OBS.</string>

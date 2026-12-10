@@ -11,8 +11,8 @@ android {
     minSdk = 21
     // 35: Android 17 asks a runtime permission to reach the local network when targeting 37
     targetSdk = 35
-    versionCode = 4
-    versionName = "1.3"
+    versionCode = 5
+    versionName = "1.4"
   }
   buildTypes {
     release {
@@ -34,4 +34,5 @@ kotlin {
 
 dependencies {
   implementation("com.github.pedroSG94.RootEncoder:library:2.8.2")
+  testImplementation("junit:junit:4.13.2")
 }
