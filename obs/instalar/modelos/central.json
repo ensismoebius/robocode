@@ -43,12 +43,12 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/cel2",
-                                "hw_decode": false,
-                "close_when_inactive": false,
+                "hw_decode": true,
+                "close_when_inactive": true,
                 "is_local_file": false,
                 "clear_on_media_end": true,
                 "restart_on_activate": false,
-                                "reconnect_delay_sec": 5,
+                "reconnect_delay_sec": 5,
                 "buffering_mb": 0,
                 "ffmpeg_options": "rtsp_transport=tcp"
             },
@@ -89,12 +89,12 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/plateia",
-                                "hw_decode": false,
-                "close_when_inactive": false,
+                "hw_decode": true,
+                "close_when_inactive": true,
                 "is_local_file": false,
                 "clear_on_media_end": true,
                 "restart_on_activate": false,
-                                "reconnect_delay_sec": 5,
+                "reconnect_delay_sec": 5,
                 "buffering_mb": 0,
                 "ffmpeg_options": "rtsp_transport=tcp"
             },
@@ -135,12 +135,12 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/coment1",
-                                "hw_decode": false,
+                "hw_decode": true,
                 "close_when_inactive": false,
                 "is_local_file": false,
                 "clear_on_media_end": true,
                 "restart_on_activate": false,
-                                "reconnect_delay_sec": 5,
+                "reconnect_delay_sec": 5,
                 "buffering_mb": 0,
                 "ffmpeg_options": "rtsp_transport=tcp"
             },
@@ -181,12 +181,12 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/coment2",
-                                "hw_decode": false,
+                "hw_decode": true,
                 "close_when_inactive": false,
                 "is_local_file": false,
                 "clear_on_media_end": true,
                 "restart_on_activate": false,
-                                "reconnect_delay_sec": 5,
+                "reconnect_delay_sec": 5,
                 "buffering_mb": 0,
                 "ffmpeg_options": "rtsp_transport=tcp"
             },
@@ -309,12 +309,12 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/batalha",
-                                "hw_decode": false,
+                "hw_decode": true,
                 "close_when_inactive": false,
                 "is_local_file": false,
                 "clear_on_media_end": true,
                 "restart_on_activate": false,
-                                "reconnect_delay_sec": 5,
+                "reconnect_delay_sec": 5,
                 "buffering_mb": 0,
                 "ffmpeg_options": "rtsp_transport=tcp"
             },
@@ -1088,12 +1088,12 @@
             "versioned_id": "ffmpeg_source",
             "settings": {
                 "input": "rtsp://127.0.0.1:8554/apresentador",
-                                "hw_decode": false,
+                "hw_decode": true,
                 "close_when_inactive": false,
                 "is_local_file": false,
                 "clear_on_media_end": true,
                 "restart_on_activate": false,
-                                "reconnect_delay_sec": 5,
+                "reconnect_delay_sec": 5,
                 "buffering_mb": 0,
                 "ffmpeg_options": "rtsp_transport=tcp"
             },
@@ -4618,8 +4618,8 @@
                 "tp_type": 0,
                 "transition_point": 450,
                 "audio_fade_style": 1,
-                "preload": true,
-                                "hw_decode": false
+                "preload": false,
+                "hw_decode": true
             }
         },
         {
@@ -4630,8 +4630,8 @@
                 "tp_type": 0,
                 "transition_point": 550,
                 "audio_fade_style": 1,
-                "preload": true,
-                                "hw_decode": false
+                "preload": false,
+                "hw_decode": true
             }
         }
     ],

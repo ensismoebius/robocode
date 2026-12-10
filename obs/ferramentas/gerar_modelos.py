@@ -127,14 +127,16 @@ def central():
     for s in d["sources"]:
         if s["id"] == "ffmpeg_source" and str(s["settings"].get("input", "")).startswith("rtsp://"):
             s["settings"]["ffmpeg_options"] = "rtsp_transport=tcp"
-            # Software decoding: with 6+ cameras always decoding, a corrupt SRT packet in a GPU (D3D11VA)
-            # decoder froze and killed OBS while switching scenes. Slow reconnect: offline phones were
-            # retried every second.
-            s["settings"]["hw_decode"] = False
+            # Slow reconnect: offline phones were retried every second. Hardware decoding stays on: the
+            # central is a 4-core laptop and the crash (bad_alloc in mp_media_thread, 8 always-decoding 1080p
+            # sources) got no better with software decoding. CAM plateia/cel2 only matter in two scenes,
+            # so they are closed (no decoder, no retries) while not in use.
             s["settings"]["reconnect_delay_sec"] = 5
+            s["settings"]["close_when_inactive"] = s["name"] in ("CAM plateia", "CAM cel2")
 
+    # Stingers: preload keeps every decoded 1080p60 RGBA frame in RAM (hundreds of MB each)
     for t in d.get("transitions", []):
-        if t["id"] == "obs_stinger_transition": t["settings"]["hw_decode"] = False
+        if t["id"] == "obs_stinger_transition": t["settings"]["preload"] = False
 
     # General camera: USB webcam plugged into the central PC
     cam = n["CAM geral"]

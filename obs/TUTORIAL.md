@@ -1036,7 +1036,8 @@ Em todas:
 | Buffering de rede | **0 MB** |
 | Opções do FFmpeg | `rtsp_transport=tcp` (seção 3.5) |
 | Atraso de reconexão | 5 s (1 s fazia o OBS tentar sem parar nas câmeras desligadas) |
-| Usar decodificação de hardware quando disponível | **desmarcado** (com várias câmeras ao mesmo tempo, o decodificador da placa travava e derrubava o OBS ao trocar de cena) |
+| Usar decodificação de hardware quando disponível | marcado (o central é um notebook de 4 núcleos: em software, 8 câmeras de 1080p não cabem) |
+| Fechar arquivo quando não estiver ativo | **marcado só em `CAM plateia` e `CAM cel2`** (só aparecem em 2 cenas; fechadas não decodificam nem ficam tentando reconectar). Nas outras, desmarcado: elas também entregam o áudio em todas as cenas |
 | Não mostrar nada quando terminar a reprodução | **marcado** |
 | Reiniciar reprodução quando a fonte se tornar ativa | **desmarcado** |
 
@@ -1241,7 +1242,10 @@ troca por baixo. Não mude esses valores.
 - **VS** toca sempre que entra nas cenas **CAMPEONATO**, **ABERTURA** e
   **INTERVALO** (botão direito na cena → **Sobrepor transição**).
 
-As stingers têm som: ajuste o volume delas no mixer.
+As stingers têm som: ajuste o volume delas no mixer. Deixe **Pré-carregar** (preload)
+**desmarcado**: marcado, o OBS guarda na memória todos os quadros decodificados
+(1080p a 60 quadros, centenas de MB por stinger) e, junto com as câmeras, esgotou
+a memória do notebook e derrubou o OBS (`std::bad_alloc` em `mp_media_thread`).
 
 ### 8.6 Modo estúdio e atalhos
 
