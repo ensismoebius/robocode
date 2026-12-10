@@ -83,9 +83,10 @@ principal() {
 			fi
 		else
 			printf '  Baixando a lista de arquivos de github.com/%s (%s)...\n' "$REPO" "$REF"
+			# a resposta pode vir numa linha só ou formatada: junta tudo e pega os "path" dos arquivos (blob)
 			lista=$(curl -fsSL -H "User-Agent: robocode-instalador" "https://api.github.com/repos/$REPO/git/trees/$REF?recursive=1" 2>/dev/null |
-				awk -F'"' '/"path":/ { p = $4 } /"type": *"blob"/ { print p }' |
-				grep '^obs/' | grep -vE '^obs/(apps|testes)/' || true)
+				tr -d '\n' | grep -oE '"path": *"[^"]*", *"mode": *"[^"]*", *"type": *"blob"' |
+				sed -E 's/^"path": *"([^"]*)".*/\1/' | grep '^obs/' | grep -vE '^obs/(apps|testes)/' || true)
 			if [ -n "$lista" ]; then
 				total=$(wc -l <<<"$lista")
 				while IFS= read -r p; do
@@ -101,6 +102,7 @@ principal() {
 				curl -fSL --progress-bar "https://codeload.github.com/$REPO/tar.gz/$REF" |
 					tar -xz -C "$tmp" --strip-components=1 --wildcards '*/obs/*' --exclude='*/obs/apps/*' --exclude='*/obs/testes/*' ||
 					{ rm -rf "$tmp"; return 1; }
+				rm -rf "$tmp/obs/apps" "$tmp/obs/testes"
 			fi
 		fi
 		[ -f "$tmp/obs/overlays/tema.css" ] || { printf '  %sO pacote veio incompleto.%s\n' "$RS" "$Z"; rm -rf "$tmp"; return 1; }
