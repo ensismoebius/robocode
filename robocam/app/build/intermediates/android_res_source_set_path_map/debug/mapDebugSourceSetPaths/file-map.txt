@@ -1,8 +1,0 @@
-br.etec.robocam.app-pngs-0 /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/build/generated/res/pngs/debug
-br.etec.robocam.app-updated_navigation_xml-1 /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/build/generated/updated_navigation_xml/debug
-br.etec.robocam.app-packageDebugResources-2 /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
-br.etec.robocam.app-packageDebugResources-3 /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
-br.etec.robocam.app-debug-4 /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/build/intermediates/merged_res/debug/mergeDebugResources
-br.etec.robocam.app-debug-5 /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/debug/res
-br.etec.robocam.app-main-6 /home/ensismoebius/Documentos/academico/Etec/projetos/robocode/robocam/app/src/main/res
-gradleHome-0 /home/ensismoebius/.gradle

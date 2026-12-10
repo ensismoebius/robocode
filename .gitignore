@@ -1,0 +1,26 @@
+# Android / Gradle (RoboCam): tudo isso é gerado na compilação
+.gradle/
+.kotlin/
+build/
+.cxx/
+.externalNativeBuild/
+captures/
+# caminho do Android SDK nesta máquina (cada um cria o seu: veja robocam/README.md)
+local.properties
+.idea/
+*.iml
+
+# Chaves e certificados (o MediaMTX gera auto.crt/auto.key na pasta onde roda)
+auto.crt
+auto.key
+*.jks
+*.keystore
+
+# Python
+__pycache__/
+*.pyc
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
