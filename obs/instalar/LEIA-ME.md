@@ -1,25 +1,46 @@
 # Scripts de instalação
 
-Três scripts preparam os computadores do campeonato. Copie a pasta `obs` inteira
-(com esta pasta `instalar` dentro) para um pendrive e rode em cada computador.
+Cada computador do campeonato tem um script que o prepara. Há dois jeitos de rodar:
+
+- **Com internet, um comando só** (mostra um menu e baixa o que precisa):
+  - Windows, no PowerShell: `irm https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.ps1 | iex`
+  - Linux, no Terminal: `curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh | bash`
+
+  Detalhes no [README do repositório](../../README.md).
+- **Sem internet:** copie a pasta `obs` inteira (com esta pasta `instalar`
+  dentro) para um pendrive e rode o script de cada computador, como abaixo.
 
 ## Lista de tudo
 
-**Scripts de instalação** (um por tipo de computador):
+**Scripts de instalação** (um por tipo de computador; o menu escolhe o certo
+para o sistema):
 
 | Computador | Rode | O que prepara |
 |---|---|---|
 | **Central** (Windows) | `INSTALAR-CENTRAL.bat` (chama `central.ps1`) | OBS + MediaMTX, coleção **Robocode** com todas as cenas (inclusive ENTREVISTA, F12), envio de 1280 × 720 a 2500 kbps com áudio mono, compressor e limitador na voz do apresentador, controle remoto para o OBS Blade, atalhos **MediaMTX** e **OBS ROBOCODE** |
 | **Notebooks dos comentaristas** (Windows) | `INSTALAR-COMENTARISTA.bat` (chama `comentarista.ps1`) | OBS com tela + webcam + microfone, 1280 × 720 a 30 fps, áudio mono, envio para o central como `coment1` (Maria, robô P1) ou `coment2` (Lívia, robô P2), atalho **TRANSMITIR COMENTARISTA N** |
 | **Batalhas** (Linux) | `./batalhas-linux.sh` | OBS com a tela e o som do programa do campeonato, 1920 × 1080 a 30 fps, 8000 kbps, áudio mono, placa de vídeo (VAAPI) quando há, envio para o central como `batalha`, atalho **Robocode · Transmitir batalhas** |
+| **Central** (Linux) | `./central-linux.sh` | O mesmo do central Windows: OBS + MediaMTX (do sistema, ou baixado para `~/.local/share/robocode/mediamtx`), libera 8890/udp e 4455/tcp no ufw ou firewalld, copia a pasta para `~/obs`, coleção **Robocode**, controle remoto, atalhos **Robocode · MediaMTX** (abre sozinho ao entrar) e **Robocode · OBS central** (não deixa o computador dormir) |
+| **Notebooks dos comentaristas** (Linux) | `./comentarista-linux.sh --numero 1` (ou `2`) | O mesmo do comentarista Windows, com captura de tela pelo PipeWire (o sistema pergunta qual tela na primeira vez), atalho **Robocode · Transmitir comentarista N** |
+| **Batalhas** (Windows) | `INSTALAR-BATALHAS.bat` (chama `batalhas.ps1`) | O mesmo das batalhas Linux: tela inteira e som do computador, 1920 × 1080 a 30 fps, 8000 kbps, envio como `batalha`, atalho **TRANSMITIR BATALHAS** |
+
+**Menus de instalação** (na raiz do repositório; baixam a pasta `obs` sem os
+APKs e chamam o script do papel escolhido):
+
+| Arquivo | Sistema | Comando |
+|---|---|---|
+| `../../instalar.ps1` | Windows | `irm https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.ps1 \| iex` |
+| `../../instalar.sh` | Linux | `curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh \| bash` |
 
 **Arquivos que os scripts usam** (não rode direto):
 
 | Arquivo | Para quê |
 |---|---|
-| `modelos/central.json` | Coleção de cenas do central; o script preenche webcam, mesa de som e pastas |
-| `modelos/comentarista.json` | Coleção de cenas dos notebooks; o script preenche webcam e microfone |
-| `../ferramentas/gerar_modelos.py` | Refaz os dois modelos a partir da coleção Robocode do computador Linux. Rode de novo depois de mudar alguma cena lá: `~/.venv/bin/python obs/ferramentas/gerar_modelos.py` |
+| `modelos/central.json`, `modelos/central-linux.json` | Coleção de cenas do central (Windows e Linux); o script preenche webcam, mesa de som e pastas |
+| `modelos/comentarista.json`, `modelos/comentarista-linux.json` | Coleção de cenas dos notebooks; o script preenche webcam e microfone |
+| `modelos/batalhas.json` | Coleção do computador das batalhas no Windows (no Linux, o script monta a dele) |
+| `comum-linux.sh` | Funções usadas por `central-linux.sh` e `comentarista-linux.sh` |
+| `../ferramentas/gerar_modelos.py` | Refaz os modelos a partir da coleção Robocode do computador Linux. Rode de novo depois de mudar alguma cena lá: `~/.venv/bin/python obs/ferramentas/gerar_modelos.py` |
 
 **Apps dos celulares** (sem script: instale o arquivo direto no celular, ou com
 `adb install -r`; por cima da versão antiga, a configuração não se perde):

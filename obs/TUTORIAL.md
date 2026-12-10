@@ -9,6 +9,18 @@ Quase toda a configuração é feita por **scripts** que ficam na pasta
 `obs/instalar`. Este roteiro diz quando rodar cada um, o que conferir depois e
 o que fazer à mão quando um script não der conta.
 
+**Com internet, um comando só instala qualquer computador.** Ele abre um menu
+para escolher o papel daquele computador (central, comentarista 1 ou 2,
+batalhas) e funciona no Windows e no Linux:
+
+| Sistema | Onde | Comando |
+|---|---|---|
+| Windows | PowerShell | `irm https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.ps1 \| iex` |
+| Linux | Terminal | `curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh \| bash` |
+
+Sem internet, use o pendrive, como nas seções 3.2, 4.2 e 5.2. Os dois jeitos
+rodam os mesmos scripts.
+
 ---
 
 ## Sumário
@@ -264,6 +276,14 @@ três celulares e a tela das batalhas) e codifica a saída para o YouTube.
 
 ### 3.2 Rode o script
 
+**Com internet:** abra o PowerShell, rode
+`irm https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.ps1 | iex`
+e escolha **Computador CENTRAL** no menu. Depois, siga do passo 3.
+Se o central for Linux, use o comando do Linux (seção 0): ele roda o
+`central-linux.sh`, que faz o mesmo.
+
+**Pelo pendrive:**
+
 1. Copie a pasta `obs` inteira do pendrive para o computador (a Área de
    Trabalho serve). Não separe as subpastas.
 2. Abra `obs\instalar` e dê **duplo clique** em **`INSTALAR-CENTRAL.bat`**.
@@ -415,7 +435,13 @@ para o YouTube: por isso sobra processamento para as batalhas rodarem lisas.
 
 ### 4.2 Rode o script
 
-No terminal, dentro da pasta `obs/instalar`:
+**Com internet:** no terminal,
+`curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh | bash`
+e escolha **Computador das BATALHAS** no menu. Se o programa do campeonato
+rodar num Windows, use o comando do Windows: ele roda o `batalhas.ps1`, que
+envia a tela e o som do mesmo jeito (atalho **TRANSMITIR BATALHAS**).
+
+**Pelo pendrive:** no terminal, dentro da pasta `obs/instalar`:
 
 ```bash
 ./batalhas-linux.sh
@@ -503,6 +529,14 @@ antes, com o roteador ligado. Uns 15 minutos por notebook.
    - Configurações → Rede e Internet → Wi-Fi → `Dedanha` → ligue **Conexão limitada**.
 
 ### 5.2 Rode o script
+
+**Com internet:** abra o PowerShell, rode
+`irm https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.ps1 | iex`
+e escolha **COMENTARISTA 1** (no notebook da Maria) ou **COMENTARISTA 2** (no
+da Lívia). Notebook com Linux: use o comando do Linux (seção 0), que roda o
+`comentarista-linux.sh`.
+
+**Pelo pendrive:**
 
 1. Copie a pasta `obs\instalar` do pendrive para o notebook (a pasta inteira,
    com a subpasta `modelos`).
@@ -1346,20 +1380,33 @@ Palco em **x 40, y 40, 1440 × 810**; câmeras pequenas em **x 1520**, com
 Ficam na pasta `instalar`. Os detalhes, as opções e o que foi testado estão em
 [`instalar/LEIA-ME.md`](instalar/LEIA-ME.md).
 
-**Scripts de instalação** (um por tipo de computador):
+**Menus com um comando** (na raiz do repositório; mostram o menu, baixam a
+pasta `obs` sem os APKs, uns 3 MB, e chamam o script certo):
+
+| Sistema | Comando |
+|---|---|
+| Windows (PowerShell) | `irm https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.ps1 \| iex` |
+| Linux (Terminal) | `curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh \| bash` |
+
+**Scripts de instalação** (um por tipo de computador e sistema):
 
 | Computador | Rode | Seção | O que prepara |
 |---|---|---|---|
 | **Central** (Windows) | `INSTALAR-CENTRAL.bat` (chama `central.ps1`) | 3.2 | OBS + MediaMTX, coleção **Robocode** com todas as cenas, envio leve para o YouTube (1280 × 720, 2500 kbps, mono), voz do apresentador com compressor e limitador, prioridade acima do normal, taxa de bits dinâmica, câmeras lidas por TCP, controle remoto para o OBS Blade, atalhos **MediaMTX** e **OBS ROBOCODE** |
 | **Notebooks dos comentaristas** (Windows) | `INSTALAR-COMENTARISTA.bat` (chama `comentarista.ps1`) | 5.2 | OBS com tela + webcam + microfone, envio para o central como `coment1` (Maria) ou `coment2` (Lívia) (latência 600 ms; 200 no cabo), atalho **TRANSMITIR COMENTARISTA N** |
 | **Batalhas** (Linux) | `./batalhas-linux.sh` | 4.2 | OBS com a tela e o som do programa do campeonato, envio para o central como `batalha` (latência 600 ms, a mesma dos comentaristas), atalho **Robocode · Transmitir batalhas** |
+| **Central** (Linux) | `./central-linux.sh` | 3.2 | O mesmo do central Windows, com MediaMTX do sistema ou baixado, firewall (ufw/firewalld) e atalhos **Robocode · MediaMTX** e **Robocode · OBS central** |
+| **Notebooks dos comentaristas** (Linux) | `./comentarista-linux.sh --numero 1` (ou `2`) | 5.2 | O mesmo do comentarista Windows; a tela vem pelo PipeWire (o sistema pergunta qual tela na primeira vez) |
+| **Batalhas** (Windows) | `INSTALAR-BATALHAS.bat` (chama `batalhas.ps1`) | 4.2 | O mesmo das batalhas Linux: tela inteira e som do computador como `batalha`, atalho **TRANSMITIR BATALHAS** |
 
 **Arquivos que os scripts usam** (não rode direto):
 
 | Arquivo | Para quê |
 |---|---|
-| `instalar/modelos/central.json` | Coleção de cenas do central; o script preenche webcam, mesa de som e pastas |
-| `instalar/modelos/comentarista.json` | Coleção de cenas dos notebooks; o script preenche webcam e microfone |
+| `instalar/modelos/central.json`, `central-linux.json` | Coleção de cenas do central (Windows, Linux); o script preenche webcam, mesa de som e pastas |
+| `instalar/modelos/comentarista.json`, `comentarista-linux.json` | Coleção de cenas dos notebooks; o script preenche webcam e microfone |
+| `instalar/modelos/batalhas.json` | Coleção do computador das batalhas no Windows |
+| `instalar/comum-linux.sh` | Funções dos scripts Linux do central e do comentarista |
 | `ferramentas/gerar_modelos.py` | Refaz os dois modelos a partir da coleção Robocode do computador Linux. Rode de novo depois de mudar alguma cena lá: `~/.venv/bin/python obs/ferramentas/gerar_modelos.py` |
 
 **Apps dos celulares** (sem script: instale o arquivo direto no celular; por

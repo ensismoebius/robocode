@@ -42,6 +42,48 @@ def comentarista():
             "preview_locked": False, "scaling_enabled": False, "scaling_level": 0, "scaling_off_x": 0.0,
             "scaling_off_y": 0.0, "modules": {}, "resolution": {"x": 1280, "y": 720}, "version": BASE["version"]}
 
+def coleção_simples(nome, fontes, itens, largura, altura, extras=None):
+    """A one-scene collection (used by the commentator and battle PCs)."""
+    for i in itens:
+        i["scale_ref"] = {"x": float(largura), "y": float(altura)}
+    cena = fonte("scene", nome, {"id_counter": len(itens), "custom_size": False, "items": itens})
+    cena["canvas_uuid"] = CANVAS
+    d = {"name": nome, "sources": [cena] + fontes, "groups": [],
+         "scene_order": [{"name": nome}], "current_scene": nome,
+         "current_program_scene": nome, "current_transition": "Esmaecer", "transition_duration": 300,
+         "transitions": [], "quick_transitions": BASE["quick_transitions"], "saved_projectors": [],
+         "preview_locked": False, "scaling_enabled": False, "scaling_level": 0, "scaling_off_x": 0.0,
+         "scaling_off_y": 0.0, "modules": {}, "resolution": {"x": largura, "y": altura}, "version": BASE["version"]}
+    d.update(extras or {})
+    return d
+
+def comentarista_linux():
+    # Same layout as the Windows one: whole screen (PipeWire asks which screen the first time),
+    # webcam in the top-left corner, microphone. "__WEBCAM__" = /dev/videoN, "__MIC__" = PulseAudio source
+    tela = fonte("pipewire-screen-capture-source", "Tela", {"ShowCursor": True})
+    cam = fonte("v4l2_input", "Câmera", {"device_id": "__WEBCAM__"}, muted=True)
+    mic = fonte("pulse_input_capture", "Microfone", {"device_id": "__MIC__"})
+    itens = [item(tela, 1), item(cam, 2, caixa=(480, 360)), item(mic, 3)]
+    return coleção_simples("Comentarista", [tela, cam, mic], itens, 1280, 720)
+
+def batalhas_windows():
+    # Battle PC on Windows: the whole screen plus the computer sound, 1920x1080
+    tela = fonte("monitor_capture", "Tela das batalhas", {"capture_cursor": False, "method": 0})
+    som = fonte("wasapi_output_capture", "Som do computador", {"device_id": "default"})
+    itens = [item(tela, 1, caixa=(1920, 1080)), item(som, 2, caixa=(1920, 1080))]
+    return coleção_simples("Batalhas", [tela, som], itens, 1920, 1080)
+
+def central_linux(d):
+    """The Windows central collection with the two local devices swapped for their Linux kinds."""
+    d = copy.deepcopy(d)
+    n = {s["name"]: s for s in d["sources"]}
+    n["CAM geral"].update(id="v4l2_input", versioned_id="v4l2_input", settings={"device_id": "__WEBCAM__"})
+    d["AuxAudioDevice1"].update(id="pulse_input_capture", versioned_id="pulse_input_capture",
+                                settings={"device_id": "__MESA__"})
+    texto = json.dumps(d, ensure_ascii=False)
+    assert "dshow" not in texto and "wasapi" not in texto, "sobrou coisa do Windows"
+    return d
+
 def trocar_textos(o, de, para):
     if isinstance(o, dict): return {k: trocar_textos(v, de, para) for k, v in o.items()}
     if isinstance(o, list): return [trocar_textos(v, de, para) for v in o]
@@ -115,6 +157,9 @@ def central():
     return d
 
 if __name__ == "__main__":
-    (DEST / "central.json").write_text(json.dumps(central(), ensure_ascii=False, indent=4), encoding="utf-8")
-    (DEST / "comentarista.json").write_text(json.dumps(comentarista(), ensure_ascii=False, indent=4), encoding="utf-8")
-    print("ok", DEST / "comentarista.json")
+    c = central()
+    for nome, d in [("central.json", c), ("central-linux.json", central_linux(c)),
+                    ("comentarista.json", comentarista()), ("comentarista-linux.json", comentarista_linux()),
+                    ("batalhas.json", batalhas_windows())]:
+        (DEST / nome).write_text(json.dumps(d, ensure_ascii=False, indent=4), encoding="utf-8")
+        print("ok", DEST / nome)
