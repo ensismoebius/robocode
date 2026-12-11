@@ -9,13 +9,13 @@ mkdir -p "$tmp/bin" "$tmp/home" "$tmp/config/obs-studio/basic/profiles/Robocode"
 cat > "$tmp/bin/cmake" <<'EOF'
 #!/usr/bin/env bash
 if [ "$1" = "--install" ]; then
-	mkdir -p "$XDG_CONFIG_HOME/obs-studio/plugins/robocode-rave/bin/64bit"
-	touch "$XDG_CONFIG_HOME/obs-studio/plugins/robocode-rave/bin/64bit/robocode-rave.so"
+	mkdir -p "$XDG_DATA_HOME/obs-studio/plugins/robocode-rave"
+	touch "$XDG_DATA_HOME/obs-studio/plugins/robocode-rave/robocode-rave.so"
 fi
 EOF
 cat > "$tmp/bin/obs" <<'EOF'
 #!/usr/bin/env bash
-echo "OBS test"
+echo "OBS Studio - 33.0.3"
 EOF
 cat > "$tmp/bin/mediamtx" <<'EOF'
 #!/usr/bin/env bash

@@ -11,7 +11,7 @@ target_compile_options(robocode-rave PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 target_link_libraries(robocode-rave PRIVATE OBS::libobs OBS::obs-frontend-api Qt6::Widgets)
 set_target_properties(robocode-rave PROPERTIES PREFIX "")
 
-if(WIN32)
+if(WIN32 OR (UNIX AND NOT APPLE))
     install(TARGETS robocode-rave LIBRARY DESTINATION . RUNTIME DESTINATION .)
 else()
     install(TARGETS robocode-rave LIBRARY DESTINATION bin/64bit RUNTIME DESTINATION bin/64bit)

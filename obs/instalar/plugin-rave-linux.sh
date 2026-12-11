@@ -4,11 +4,18 @@
 instalar_plugin_rave() {
 	local fonte="$DESTINO/plugins/alternar-rave"
 	local build="$fonte/build"
-	local prefixo="$CFG/plugins/robocode-rave"
+	local prefixo="${XDG_DATA_HOME:-$HOME/.local/share}/obs-studio/plugins/robocode-rave"
+	local antigo="$CFG/plugins/robocode-rave/bin/64bit/robocode-rave.so"
+	local versao
 	local faltam=0
 
 	[ "$(getconf LONG_BIT)" = 64 ] || erro "O plugin da Rave requer um OBS de 64 bits."
 	[ -f "$fonte/CMakeLists.txt" ] || erro "Código do plugin da Rave não encontrado em $fonte."
+	versao=$(obs --version 2>/dev/null) || erro "Não foi possível verificar a versão do OBS."
+	[[ "$versao" =~ OBS[[:space:]]Studio[[:space:]]-[[:space:]]([0-9]+)\. ]] ||
+		erro "Não foi possível identificar a versão do OBS: $versao"
+	[ "${BASH_REMATCH[1]}" -ge 33 ] ||
+		erro "O plugin da Rave requer OBS Studio 33 ou mais recente para usar o novo formato de plugins."
 
 	mkdir -p "$build"
 	if ! command -v cmake >/dev/null 2>&1; then
@@ -43,7 +50,10 @@ instalar_plugin_rave() {
 		erro "Falha ao compilar o plugin da Rave."
 	cmake --install "$build" --config Release --prefix "$prefixo" ||
 		erro "Falha ao instalar o plugin da Rave em $prefixo."
-	[ -f "$prefixo/bin/64bit/robocode-rave.so" ] ||
+	[ -f "$prefixo/robocode-rave.so" ] ||
 		erro "O arquivo do plugin da Rave não foi instalado em $prefixo."
+	if [ -f "$antigo" ]; then
+		rm -f -- "$antigo" || erro "Não foi possível remover o plugin antigo em $antigo."
+	fi
 	ok "plugin da Rave compilado e instalado em $prefixo"
 }

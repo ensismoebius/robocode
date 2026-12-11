@@ -22,7 +22,7 @@ administrador, inclusive com `-SemInstalar`.
 
 ## Linux (OBS instalado no sistema)
 
-São necessários CMake, um compilador C++17, os arquivos de desenvolvimento do
+São necessários OBS Studio 33 ou mais recente, CMake, um compilador C++17, os arquivos de desenvolvimento do
 OBS Studio e do frontend, Qt 6 Widgets e SIMDe. Use o SDK e a versão do Qt
 correspondentes à instalação do OBS; o plugin deve ter a mesma arquitetura.
 
@@ -32,10 +32,13 @@ Com o OBS fechado, na raiz deste repositório:
 cmake -S obs/plugins/alternar-rave -B obs/plugins/alternar-rave/build -DCMAKE_BUILD_TYPE=Release
 cmake --build obs/plugins/alternar-rave/build
 ctest --test-dir obs/plugins/alternar-rave/build --output-on-failure
-cmake --install obs/plugins/alternar-rave/build --prefix "$HOME/.config/obs-studio/plugins/robocode-rave"
+cmake --install obs/plugins/alternar-rave/build --prefix "${XDG_DATA_HOME:-$HOME/.local/share}/obs-studio/plugins/robocode-rave"
 ```
 
-Esse caminho é para o OBS instalado no sistema, não para o Flatpak. Não copie um
+O instalador remove a cópia antiga de
+`${XDG_CONFIG_HOME:-$HOME/.config}/obs-studio/plugins/robocode-rave/bin/64bit/robocode-rave.so`
+após instalar o novo arquivo. Esse caminho é para o OBS instalado no sistema,
+não para o Flatpak. Não copie um
 binário compilado para outra versão do OBS ou de Qt sem verificar compatibilidade.
 No Windows, o código também pode ser compilado com o SDK e Qt da versão do OBS.
 Instale o DLL em `%ProgramData%\obs-studio\plugins\robocode-rave\robocode-rave.dll`
