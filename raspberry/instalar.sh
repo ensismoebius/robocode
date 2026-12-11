@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Instala o Robocode Rave no Raspberry Pi (rode NO Raspberry, dentro desta pasta):
 #   ./instalar.sh
-# Copia rave.py para ~/rave e liga o serviço que abre as imagens sozinho quando o Pi liga.
+# Copia rave.py para ~/rave e liga o serviço que abre as imagens em tela cheia sozinho quando o Pi
+# liga e sempre que a área de trabalho inicia.
 set -euo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd)
 
@@ -18,6 +19,9 @@ fi
 mkdir -p "$HOME/rave" "$HOME/.config/systemd/user"
 [ "$AQUI" = "$HOME/rave" ] || cp "$AQUI/rave.py" "$HOME/rave/rave.py"
 cp "$AQUI/rave.service" "$HOME/.config/systemd/user/rave.service"
+# Também ao iniciar a área de trabalho (por exemplo, depois de sair e entrar de novo na sessão)
+mkdir -p "$HOME/.config/autostart"
+cp "$AQUI/rave-autostart.desktop" "$HOME/.config/autostart/rave.desktop"
 systemctl --user daemon-reload
 systemctl --user enable rave.service >/dev/null
 systemctl --user restart rave.service
@@ -28,4 +32,4 @@ if ls /dev/snd/pcmC*D*c >/dev/null 2>&1; then
 else
 	echo "Nenhum microfone: modo demonstração (batida interna). Ligue um microfone USB: ele é usado sozinho em poucos segundos."
 fi
-echo "Parar: systemctl --user stop rave   |   Desligar no boot: systemctl --user disable rave"
+echo "Parar: systemctl --user stop rave   |   Não abrir sozinho: systemctl --user disable rave && rm ~/.config/autostart/rave.desktop"

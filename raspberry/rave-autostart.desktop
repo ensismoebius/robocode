@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Robocode Rave
+Comment=Abre em tela cheia as imagens que reagem ao som quando a área de trabalho inicia
+Exec=systemctl --user start rave.service
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

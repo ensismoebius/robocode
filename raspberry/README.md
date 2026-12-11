@@ -96,13 +96,20 @@ rode lá dentro:
 ```
 
 Ele instala o que faltar (`python3-numpy`, `python3-pygame`, `python3-opengl`,
-`alsa-utils`), copia o `rave.py` para `~/rave` e liga o serviço `rave`, que abre
-as imagens em tela cheia quando o Pi liga e as reabre se o programa travar.
+`alsa-utils`), copia o `rave.py` para `~/rave` e liga a abertura automática,
+**sempre em tela cheia**:
+
+- o serviço `rave` abre as imagens quando o Pi liga, esperando a área de
+  trabalho ficar pronta, e as reabre se o programa travar ou se a área de
+  trabalho reiniciar;
+- o atalho `~/.config/autostart/rave.desktop` chama o serviço toda vez que a
+  área de trabalho inicia (por exemplo, depois de sair e entrar de novo na
+  sessão). Se já estiver aberto, não abre outro.
 
 Daqui, pela rede:
 
 ```bash
-scp rave.py rave.service instalar.sh ensismoebius@192.168.0.8:rave/
+scp rave.py rave.service rave-autostart.desktop instalar.sh ensismoebius@192.168.0.8:rave/
 ssh ensismoebius@192.168.0.8 'cd ~/rave && ./instalar.sh'
 ```
 
@@ -110,7 +117,7 @@ ssh ensismoebius@192.168.0.8 'cd ~/rave && ./instalar.sh'
 |---|---|
 | Parar | `systemctl --user stop rave` (ou **Esc** no teclado do Pi) |
 | Ligar de novo | `systemctl --user start rave` |
-| Não abrir no boot | `systemctl --user disable rave` |
+| Não abrir sozinho | `systemctl --user disable rave && rm ~/.config/autostart/rave.desktop` |
 | Ver o que está acontecendo | `journalctl --user -u rave -f` (a cada minuto: quadros por segundo, BPM, cena e se está ouvindo o microfone) |
 | Próxima cena | **Espaço** ou **→** no teclado do Pi |
 | Ligar/desligar os flashes | **F** no teclado do Pi |
@@ -126,7 +133,7 @@ arquivo em vez do microfone), `--cena lasers`, `--sem-flash`, `--escala 0.25`
 | Análise do som | Música de teste com bumbo a 128 BPM e uma pausa de 8 s: BPM medido **127,8**, intervalo entre batidas **0,469 s** (o certo), um único drop no momento em que o som volta (24,6 s). |
 | No Raspberry, com som | A mesma música, tocada como arquivo: 128 BPM, troca de cena após 32 batidas (15 s) e no drop (24,8 s), a 45–50 quadros por segundo. |
 | Desempenho no Pi 3 | Em tela cheia, 1920x1080, imagem interna de 640x360: 45 a 54 quadros por segundo, conforme a cena. |
-| Abrir sozinho | O Pi foi reiniciado e as imagens voltaram à tela sozinhas (conferido com uma foto da tela). |
+| Abrir sozinho, em tela cheia | O Pi foi reiniciado duas vezes e as imagens voltaram sozinhas: uma única cópia, cobrindo a tela inteira (1920x1080, sem a barra da área de trabalho; conferido com fotos da tela). O atalho da área de trabalho, com a visualização parada, a abriu; com ela aberta, não abriu outra. |
 | **Não testado** | Um microfone de verdade (o Pi não tem nenhum ligado). Quando ligar um, confira no `journalctl` que aparece `som` em vez de `demo`. |
 
 ## Arquivos
@@ -134,6 +141,7 @@ arquivo em vez do microfone), `--cena lasers`, `--sem-flash`, `--escala 0.25`
 | Arquivo | Para quê |
 |---|---|
 | `rave.py` | O programa: análise do som, cenas e tela |
-| `rave.service` | Serviço do usuário que abre o programa quando a área de trabalho liga |
+| `rave.service` | Serviço do usuário que abre o programa em tela cheia quando o Pi liga e o reabre se ele travar |
+| `rave-autostart.desktop` | Chama o serviço toda vez que a área de trabalho inicia (vai para `~/.config/autostart/rave.desktop`) |
 | `instalar.sh` | Instala as dependências e o serviço (rode no Pi) |
 | `.env` | Usuário, senha e endereço do Pi (local, fora do Git) |

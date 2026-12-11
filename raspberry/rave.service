@@ -3,12 +3,13 @@ Description=Robocode Rave: imagens psicodélicas que reagem ao som
 After=pipewire.service wireplumber.service
 
 [Service]
-Environment=WAYLAND_DISPLAY=wayland-0 SDL_VIDEODRIVER=wayland RAVE_FPS=60
-# Espera a área de trabalho (labwc) abrir a tela
-ExecStartPre=/bin/sh -c 'until [ -S "$XDG_RUNTIME_DIR/wayland-0" ]; do sleep 1; done'
-ExecStart=/usr/bin/python3 %h/rave/rave.py
+Environment=SDL_VIDEODRIVER=wayland RAVE_FPS=60
+# Espera a área de trabalho (labwc) abrir a tela, seja qual for o nome dela (wayland-0, wayland-1...)
+ExecStartPre=/bin/sh -c 'until ls "$XDG_RUNTIME_DIR"/wayland-[0-9] >/dev/null 2>&1; do sleep 1; done'
+# Sempre em tela cheia (o rave.py só abre em janela com --janela)
+ExecStart=/bin/sh -c 'export WAYLAND_DISPLAY=$(basename "$(ls "$XDG_RUNTIME_DIR"/wayland-[0-9] | head -1)"); exec /usr/bin/python3 %h/rave/rave.py'
 TimeoutStartSec=infinity
-# Se travar, volta em 3 s. Esc (saída normal) fecha até o próximo boot.
+# Se travar ou a área de trabalho reiniciar, volta em 3 s. Esc (saída normal) fecha até o próximo início.
 Restart=on-failure
 RestartSec=3
 
