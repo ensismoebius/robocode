@@ -78,7 +78,7 @@ curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar
 | Pasta | O que é |
 |---|---|
 | [`obs/`](obs/) | A transmissão: [tutorial completo](obs/TUTORIAL.md), scripts de instalação ([`obs/instalar`](obs/instalar/LEIA-ME.md)), telas do campeonato (`overlays`), fontes, transições e os APKs dos celulares (`apps`) |
-| [`raspberry/`](raspberry/) | Imagens psicodélicas que reagem ao som do ambiente, num Raspberry Pi ligado a um monitor ou projetor ([como funciona](raspberry/README.md)) |
+| [`raspberry/`](raspberry/) | Imagens psicodélicas que reagem ao som (o da transmissão, mandado pelo OBS do central, ou o do ambiente), num Raspberry Pi ligado a um monitor ou projetor ([como funciona](raspberry/README.md)) |
 | [`robocam/`](robocam/README.md) | Código do RoboCam, o app Android que transmite a câmera e o microfone dos celulares |
 | [`Trofeus_Robocode_ETEC_2026/`](Trofeus_Robocode_ETEC_2026/) | Modelos 3D (STL) dos troféus e placas |
 

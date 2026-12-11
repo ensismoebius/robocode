@@ -1,8 +1,9 @@
 # Robocode Rave: imagens que dançam com o som
 
 Um Raspberry Pi ligado a um monitor ou projetor mostra imagens psicodélicas e
-multicoloridas, no clima de uma rave de música eletrônica, que reagem ao som do
-ambiente. A batida faz as imagens pulsarem, o grave as faz crescer, os agudos
+multicoloridas, no clima de uma rave de música eletrônica, que reagem ao som:
+o som da transmissão, mandado pelo OBS do computador central, ou o som do
+ambiente, por um microfone. A batida faz as imagens pulsarem, o grave as faz crescer, os agudos
 acendem detalhes, e a cena muda a cada 32 batidas ou quando a música "explode"
 depois de uma pausa (o *drop*).
 
@@ -10,17 +11,64 @@ O Raspberry deste projeto é um **Pi 3 Model B** (Debian 13, área de trabalho
 Wayland/labwc), no endereço **192.168.0.8**. Os dados de acesso ficam em `.env`,
 que não vai para o Git.
 
-## Falta um microfone
+## De onde vem o som
+
+O programa escolhe sozinho, nesta ordem, e troca sem reiniciar quando uma fonte
+aparece ou some:
+
+1. **Rede**: o som que o OBS do computador central manda enquanto transmite
+   (seção [Som pelo OBS do central](#som-pelo-obs-do-central)).
+2. **Microfone USB**, se houver um ligado.
+3. **Demonstração**: uma batida interna de 126 BPM.
 
 **O Raspberry não tem microfone ligado agora.** No USB só aparecem o teclado e o
 mouse, e o Pi 3 não tem entrada de microfone própria (o conector de 3,5 mm é
-só saída). Enquanto não houver microfone, o programa roda em **modo
-demonstração**, com uma batida interna de 126 BPM. Quando um microfone USB for
-ligado, ele passa a usá-lo sozinho em poucos segundos, sem reiniciar.
+só saída). Sem o central transmitindo e sem microfone, ele roda a demonstração.
 
 Serve qualquer microfone USB ou placa de som USB com entrada de microfone. Para
 uma festa, um microfone de lapela USB ou de mesa simples já capta bem o grave e a
 batida. Deixe-o longe da caixa de som mais próxima, para não saturar.
+
+## Som pelo OBS do central
+
+O Pi (rede 192.168.0.x) não consegue chamar o central (192.168.68.x), mas o
+central alcança o Pi. Por isso é o **OBS do central que empurra** o som:
+
+```mermaid
+flowchart LR
+    OBS["OBS do central<br>transmitindo"] -->|"RTMP, mesmo codificador"| YT["YouTube"]
+    OBS -->|"script rave-raspberry.lua<br>rtmp://Pi:1935/live, chave rave"| PI["Raspberry Pi<br>ffmpeg só com o áudio"]
+    PI --> R["rave.py<br>prioridade: rede > microfone > demo"]
+```
+
+- No Pi, o `rave.py` deixa um `ffmpeg` esperando na porta **1935** (RTMP). Ele
+  descarta o vídeo sem decodificar e entrega o áudio (48 kHz, mono) à análise.
+  Quando o envio acaba, ele volta a esperar.
+- No central, o script **`obs/scripts/rave-raspberry.lua`** (nativo do OBS, sem
+  plugin) abre, enquanto o OBS transmite, uma segunda saída RTMP para o Pi, com
+  os **mesmos codificadores** da transmissão: nenhum processamento a mais no
+  central. Se o Pi estiver desligado ou reiniciando, tenta de novo a cada 5 s:
+  pode ligar o Pi a qualquer hora. A transmissão do YouTube nunca é afetada.
+- O instalador do central (`obs/instalar/central.ps1`, ou `central-linux.sh`)
+  pergunta o IP do Pi (Enter = 192.168.0.8; `n` = sem Rave), testa se ele
+  responde e deixa o script pronto na coleção. Para trocar o IP depois: OBS >
+  **Ferramentas > Scripts** > `rave-raspberry.lua`.
+- Atraso: o som chega ao Pi cerca de **0,3 s** depois do OBS. Ao começar a
+  transmissão, as imagens passam a seguir a música em 2 a 8 s (o envio começa
+  no próximo quadro-chave do vídeo).
+
+Por que não o plugin *Multiple RTMP Outputs* (obs-multi-rtmp)? Ele funciona
+(testado: versão 0.7.4.5 no OBS 33), mas, se o Pi estiver desligado quando a
+transmissão começa, ele desiste e alguém precisa clicar em "Iniciar" à mão; e
+precisaria baixar e instalar uma DLL de terceiros
+([versões](https://github.com/sorayuki/obs-multi-rtmp/releases/),
+[fórum](https://obsproject.com/forum/threads/multiple-rtmp-outputs-plugin.122535/page-29)).
+
+Para testar sem o OBS, de qualquer computador da rede do central:
+
+```bash
+ffmpeg -re -i musica.wav -c:a aac -b:a 96k -ac 1 -ar 48000 -f flv rtmp://192.168.0.8:1935/live/rave
+```
 
 ## O estado da arte
 
@@ -59,7 +107,7 @@ batida. Deixe-o longe da caixa de som mais próxima, para não saturar.
 
 ```mermaid
 flowchart LR
-    M["Microfone USB<br>(ou batida interna)"] --> A["arecord · 48 kHz"]
+    M["OBS do central (rede)<br>ou microfone USB<br>(ou batida interna)"] --> A["ffmpeg ou arecord · 48 kHz"]
     A --> F["FFT a cada 21 ms"]
     F --> B["Graves · médios · agudos<br>com ganho automático"]
     F --> O["Fluxo espectral<br>→ batidas"]
@@ -96,7 +144,7 @@ rode lá dentro:
 ```
 
 Ele instala o que faltar (`python3-numpy`, `python3-pygame`, `python3-opengl`,
-`alsa-utils`), copia o `rave.py` para `~/rave` e liga a abertura automática,
+`alsa-utils`, `ffmpeg`), copia o `rave.py` para `~/rave` e liga a abertura automática,
 **sempre em tela cheia**:
 
 - o serviço `rave` abre as imagens quando o Pi liga, esperando a área de
@@ -118,12 +166,12 @@ ssh ensismoebius@192.168.0.8 'cd ~/rave && ./instalar.sh'
 | Parar | `systemctl --user stop rave` (ou **Esc** no teclado do Pi) |
 | Ligar de novo | `systemctl --user start rave` |
 | Não abrir sozinho | `systemctl --user disable rave && rm ~/.config/autostart/rave.desktop` |
-| Ver o que está acontecendo | `journalctl --user -u rave -f` (a cada minuto: quadros por segundo, BPM, cena e se está ouvindo o microfone) |
+| Ver o que está acontecendo | `systemctl --user status rave -n 20` (a cada minuto: quadros por segundo, BPM, cena e de onde vem o som: `rede`, `microfone` ou `demo`) |
 | Próxima cena | **Espaço** ou **→** no teclado do Pi |
 | Ligar/desligar os flashes | **F** no teclado do Pi |
 
-Opções do `rave.py`: `--janela`, `--demo`, `--arquivo musica.wav` (usa um
-arquivo em vez do microfone), `--cena lasers`, `--sem-flash`, `--escala 0.25`
+Opções do `rave.py`: `--janela`, `--demo`, `--sem-rede` (não espera o som do
+OBS), `--arquivo musica.wav` (usa um arquivo em vez do microfone), `--cena lasers`, `--sem-flash`, `--escala 0.25`
 (resolução interna menor) e `--foto pasta` (salva imagens de teste e sai).
 
 ## O que foi testado
@@ -134,7 +182,9 @@ arquivo em vez do microfone), `--cena lasers`, `--sem-flash`, `--escala 0.25`
 | No Raspberry, com som | A mesma música, tocada como arquivo: 128 BPM, troca de cena após 32 batidas (15 s) e no drop (24,8 s), a 45–50 quadros por segundo. |
 | Desempenho no Pi 3 | Em tela cheia, 1920x1080, imagem interna de 640x360: 45 a 54 quadros por segundo, conforme a cena. |
 | Abrir sozinho, em tela cheia | O Pi foi reiniciado duas vezes e as imagens voltaram sozinhas: uma única cópia, cobrindo a tela inteira (1920x1080, sem a barra da área de trabalho; conferido com fotos da tela). O atalho da área de trabalho, com a visualização parada, a abriu; com ela aberta, não abriu outra. |
-| **Não testado** | Um microfone de verdade (o Pi não tem nenhum ligado). Quando ligar um, confira no `journalctl` que aparece `som` em vez de `demo`. |
+| Som pela rede | Daqui (mesma rede do central), um envio RTMP de teste: o som entra em 0,6 s e fica 0,3 s atrás do envio; 128 BPM; volta à demonstração 1 s depois que o envio para. |
+| Script do OBS | OBS 33.0.3 com o `rave-raspberry.lua`, transmitindo para um servidor de teste: o Pi passou a `rede` com 128 BPM. Com o Pi desligado no início, o script tentou a cada 5 s e conectou quando ele voltou; com o Pi reiniciado no meio, o OBS reconectou sozinho; parar e voltar a transmitir funcionou; a transmissão principal nunca caiu. Parar a transmissão enquanto o Pi não responde leva 0,8 s (sem travar o OBS). |
+| **Não testado** | Um microfone de verdade (o Pi não tem nenhum ligado). Quando ligar um, confira que aparece `microfone` em vez de `demo`. O script no OBS do Windows do central (testado no OBS do Linux; a programação em Lua é a mesma). |
 
 ## Arquivos
 
@@ -144,4 +194,5 @@ arquivo em vez do microfone), `--cena lasers`, `--sem-flash`, `--escala 0.25`
 | `rave.service` | Serviço do usuário que abre o programa em tela cheia quando o Pi liga e o reabre se ele travar |
 | `rave-autostart.desktop` | Chama o serviço toda vez que a área de trabalho inicia (vai para `~/.config/autostart/rave.desktop`) |
 | `instalar.sh` | Instala as dependências e o serviço (rode no Pi) |
+| `../obs/scripts/rave-raspberry.lua` | Script do OBS do central que manda o som para o Pi enquanto transmite |
 | `.env` | Usuário, senha e endereço do Pi (local, fora do Git) |

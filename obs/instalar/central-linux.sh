@@ -7,6 +7,7 @@
 #   ./central-linux.sh --webcam /dev/video2 --mesa alsa_input.usb-Behringer...
 #   ./central-linux.sh --taxa 1800            # internet ainda mais fraca
 #   ./central-linux.sh --sem-sistema          # não instala pacotes nem mexe no firewall (sem sudo)
+#   ./central-linux.sh --rave 192.168.0.8     # IP do Raspberry Pi da Rave sem perguntar ("nao" = sem Rave)
 #
 # O que faz:
 #   1. instala o OBS Studio e o MediaMTX (este em ~/.local/share/robocode/mediamtx, se o sistema não tiver);
@@ -14,7 +15,9 @@
 #   3. copia a pasta "obs" (telas, fontes e transições) para ~/obs;
 #   4. cria no OBS o perfil e a coleção "Robocode", com todas as cenas do campeonato;
 #   5. cria os atalhos "Robocode · MediaMTX" (também abre sozinho ao entrar no sistema) e
-#      "Robocode · OBS central" (impede o computador de dormir enquanto o OBS está aberto).
+#      "Robocode · OBS central" (impede o computador de dormir enquanto o OBS está aberto);
+#   6. pergunta o IP do Raspberry Pi da Rave: enquanto transmite, o OBS manda o som para ele
+#      (script obs/scripts/rave-raspberry.lua).
 # A chave do YouTube NÃO é tocada: cole no OBS (Configurações > Transmissão).
 set -euo pipefail
 
@@ -22,13 +25,15 @@ WEBCAM=""
 MESA="default"
 TAXA=2500
 SEM_SISTEMA=0
+RAVE=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--webcam) WEBCAM="$2"; shift 2 ;;
 		--mesa) MESA="$2"; shift 2 ;;
 		--taxa) TAXA="$2"; shift 2 ;;
 		--sem-sistema) SEM_SISTEMA=1; shift ;;
-		-h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+		--rave) RAVE="$2"; shift 2 ;;
+		-h|--help) sed -n '2,22p' "$0"; exit 0 ;;
 		*) echo "Opção desconhecida: $1 (use --help)"; exit 1 ;;
 	esac
 done
@@ -105,6 +110,37 @@ passo "Webcam (câmera geral) e mesa de som"
 if [ -n "$WEBCAM" ]; then ok "webcam provável: $WEBCAM (será testada no OBS)"; else aviso "nenhuma webcam à vista; o OBS vai procurar mesmo assim."; fi
 if [ "$MESA" = default ]; then ok "mesa de som: a entrada de áudio padrão do sistema (deixe a mesa USB como padrão)"; else ok "mesa de som: $MESA"; fi
 
+# Raspberry Pi da Rave (pasta raspberry/ do repositório). Ele fica em outra rede e não alcança o
+# central: é o OBS que empurra o som (obs/scripts/rave-raspberry.lua, RTMP para <Pi>:1935, chave "rave").
+perguntar_rave() {
+	local r v ip="${RAVE:-${ROBOCODE_RAVE:-192.168.0.8}}" perguntar=1
+	[ -n "${RAVE}${ROBOCODE_RAVE:-}" ] && perguntar=0
+	while true; do
+		v="$ip"
+		if [ "$perguntar" = 1 ]; then
+			read -r -p "IP do Raspberry Pi da Rave (Enter = $ip; n = sem Rave): " r || true
+			r="${r//[[:space:]]/}"
+			[ -n "$r" ] && v="$r"
+		fi
+		case "$v" in n|nao|não|sem|nenhum) IP_RAVE=""; return ;; esac
+		if [[ "$v" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] &&
+			[ "${BASH_REMATCH[1]}" -le 255 ] && [ "${BASH_REMATCH[2]}" -le 255 ] &&
+			[ "${BASH_REMATCH[3]}" -le 255 ] && [ "${BASH_REMATCH[4]}" -le 255 ]; then
+			IP_RAVE="$v"; return
+		fi
+		[ "$perguntar" = 0 ] && erro "'$v' não é um IP para o Raspberry Pi da Rave."
+		aviso "'$v' não é um IP (exemplo: 192.168.0.8)."
+	done
+}
+passo "Raspberry Pi da Rave (imagens que dançam com o som)"
+perguntar_rave
+if [ -z "$IP_RAVE" ]; then ok "sem Rave: o OBS não manda o som para nenhum Raspberry Pi"
+elif timeout 3 bash -c "exec 3<>/dev/tcp/$IP_RAVE/1935" 2>/dev/null; then ok "Raspberry Pi $IP_RAVE respondeu: enquanto o OBS transmite, ele recebe o som"
+else
+	aviso "o Raspberry Pi $IP_RAVE não respondeu agora (desligado, ou em outro endereço). Tudo bem: enquanto"
+	echo "        transmite, o OBS tenta de novo a cada 5 s. Para trocar o IP depois: OBS > Ferramentas > Scripts."
+fi
+
 passo "OBS: perfil e coleção '$PERFIL'"
 detectar_codificador
 DIR_PERFIL="$CFG/basic/profiles/$PERFIL"
@@ -149,6 +185,12 @@ detectar_maquina
 preencher_modelo "$AQUI/modelos/central-linux.json" "$CFG/basic/scenes/$COLECAO.json" \
 	__OBS_URL__ "$URL_OBS" __OBS_DIR__ "$DESTINO" __WEBCAM__ "$WEBCAM" __MESA__ "$MESA" \
 	'"__HW_DECODE__"' "$HW_DECODE" '"__PRELOAD__"' "$PRELOAD" '"__FECHAR_RARAS__"' "$FECHAR_RARAS"
+if [ -n "$IP_RAVE" ]; then
+	ARQ_COL="$CFG/basic/scenes/$COLECAO.json"
+	MODULOS="\"modules\": {\"scripts-tool\": [{\"path\": \"$(json_texto "$DESTINO/scripts/rave-raspberry.lua")\", \"settings\": {\"ip\": \"$IP_RAVE\", \"ligado\": true}}]}"
+	TEXTO_COL=$(<"$ARQ_COL")
+	printf '%s\n' "${TEXTO_COL/'"modules": {}'/"$MODULOS"}" > "$ARQ_COL"
+fi
 ok "coleção '$COLECAO' com todas as cenas (telas em $URL_OBS)"
 
 definir_ini "$CFG/user.ini" General FirstRun true
@@ -201,6 +243,7 @@ fi
 echo "Endereço deste computador: $IP"
 [ "$IP" = 192.168.68.10 ] || printf '    \033[33m!!  No evento o central precisa ter 192.168.68.10: reserve no roteador (tutorial, seção 2.4).\033[0m\n'
 echo "Celulares, notebooks e o computador das batalhas precisam enviar para esse endereço."
+[ -n "$IP_RAVE" ] && echo "Rave: enquanto o OBS transmite, o som vai também para o Raspberry Pi $IP_RAVE (OBS > Ferramentas > Scripts)."
 echo
 echo "Falta fazer, uma vez:"
 echo "  1. Abra 'Robocode · MediaMTX' no menu (ou saia e entre de novo no sistema: ele abre sozinho)."

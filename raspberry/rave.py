@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
 """Robocode Rave: audio-reactive psychedelic visuals for a Raspberry Pi (3 or newer).
 
-Listens to the room through a USB microphone, finds the beat (spectral flux onsets + tempo
+Listens to the sound sent by the central's OBS over the network (RTMP, port 1935) or to the room
+through a USB microphone, finds the beat (spectral flux onsets + tempo
 estimate) and the energy of bass, mids and highs, and drives full-screen GPU shaders with
 MilkDrop-style feedback trails. Scenes change every 32 beats or on a "drop".
 
-Without a microphone it runs a demo with an internal 126 BPM beat and switches to the microphone
-as soon as one is plugged in.
+Sources, best first: network (while the central is sending), microphone (while one is plugged in),
+demo (an internal 126 BPM beat). It switches by itself as sources come and go.
 
 Safety: full-screen flashes are limited to fewer than 3 per second and are never saturated red
 (WCAG 2.3.1 / ITU-R BT.1702 photosensitivity thresholds). Use --sem-flash to turn them off.
 
 Usage:
-  python3 rave.py                    # full screen, microphone (or demo while there is none)
+  python3 rave.py                    # full screen: network, else microphone, else demo
+  python3 rave.py --sem-rede         # do not listen on the network
   python3 rave.py --janela           # in a window
   python3 rave.py --arquivo m.wav    # plays the analysis from a WAV file (tests, demos)
   python3 rave.py --foto pasta       # renders a few frames to PNG and exits (tests)
 Keys: Esc/Q quit, Space/→ next scene, F toggles flashes.
-Environment: RAVE_FPS=N logs frame rate, tempo and scene changes every N seconds (1 = every 5 s).
+Network: OBS (obs-multi-rtmp plugin, or ffmpeg) pushes to rtmp://<pi>:1935/live with stream key "rave".
+Environment: RAVE_FPS=N logs frame rate, tempo and scene changes every N seconds (1 = every 5 s);
+             RAVE_PORTA=N listens on another RTMP port.
 """
 import argparse, glob, math, os, subprocess, sys, threading, time, wave
 from collections import deque
@@ -185,35 +189,45 @@ def tem_microfone():
     return bool(glob.glob("/dev/snd/pcmC*D*c"))
 
 
+SEM_DADOS = 1.0     # s without audio before a source counts as gone
+
+
 class Entrada(threading.Thread):
-    """Feeds the analyser from the microphone (arecord through PipeWire) or from a WAV file."""
+    """Feeds an analyser from the microphone (arecord through PipeWire) or from a WAV file."""
 
     def __init__(self, analisador, arquivo=None):
         super().__init__(daemon=True)
         self.a = analisador
         self.arquivo = arquivo
-        self.ativa = False      # True while real audio is flowing
+        self.ultimo = -1e9      # monotonic time of the last block of real audio
+
+    @property
+    def ativa(self):
+        return time.monotonic() - self.ultimo < SEM_DADOS
+
+    def _ler(self, p):
+        """Reads s16le mono from a process until it ends."""
+        try:
+            while True:
+                dados = p.stdout.read(SALTO * 2)
+                if len(dados) < SALTO * 2:
+                    break
+                self.ultimo = time.monotonic()
+                self.a.processar(np.frombuffer(dados, "<i2").astype(np.float32) / 32768.0)
+        finally:
+            p.kill()
+            p.wait()
+            self.ultimo = -1e9
 
     def run(self):
         if self.arquivo:
             return self._arquivo()
         while True:
             if not tem_microfone():
-                self.ativa = False
                 time.sleep(3)
                 continue
-            p = subprocess.Popen(["arecord", "-q", "-D", "default", "-f", "S16_LE", "-r", str(TAXA), "-c", "1", "-t", "raw"],
-                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-            try:
-                while True:
-                    dados = p.stdout.read(SALTO * 2)
-                    if len(dados) < SALTO * 2:
-                        break
-                    self.ativa = True
-                    self.a.processar(np.frombuffer(dados, "<i2").astype(np.float32) / 32768.0)
-            finally:
-                p.kill()
-                self.ativa = False
+            self._ler(subprocess.Popen(["arecord", "-q", "-D", "default", "-f", "S16_LE", "-r", str(TAXA), "-c", "1", "-t", "raw"],
+                                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL))
             time.sleep(2)   # unplugged or failed: try again
 
     def _arquivo(self):
@@ -223,7 +237,6 @@ class Entrada(threading.Thread):
         dados = dados.reshape(-1, canais).mean(axis=1)
         if taxa != TAXA:
             dados = np.interp(np.arange(0, len(dados), taxa / TAXA), np.arange(len(dados)), dados).astype(np.float32)
-        self.ativa = True
         inicio = time.monotonic()
         while True:
             for i in range(0, len(dados) - SALTO, SALTO):
@@ -231,8 +244,29 @@ class Entrada(threading.Thread):
                 espera = alvo - time.monotonic()
                 if espera > 0:
                     time.sleep(espera)
+                self.ultimo = time.monotonic()
                 self.a.processar(dados[i:i + SALTO])
             inicio = time.monotonic()
+
+
+class Rede(Entrada):
+    """Waits for an RTMP stream (OBS on the central) and analyses its audio. The video, if any, is
+    dropped without being decoded. ffmpeg serves one stream and exits when it ends: start it again."""
+
+    def __init__(self, analisador, porta):
+        super().__init__(analisador)
+        self.url = f"rtmp://0.0.0.0:{porta}/live/rave"
+
+    def run(self):
+        while True:
+            inicio = time.monotonic()
+            self._ler(subprocess.Popen(
+                ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-fflags", "nobuffer", "-flags", "low_delay",
+                 "-probesize", "32768", "-analyzeduration", "0",   # starts in ~0.5 s, ~0.3 s behind OBS
+                 "-listen", "1", "-i", self.url, "-map", "0:a:0", "-vn", "-sn", "-dn", "-ac", "1", "-ar", str(TAXA),
+                 "-f", "s16le", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL))
+            if time.monotonic() - inicio < 2:
+                time.sleep(2)   # ffmpeg failed right away (port taken?): do not spin
 
 
 # ------------------------------------------------------------------------------------------------
@@ -366,7 +400,8 @@ def main():
     ap = argparse.ArgumentParser(description="Imagens psicodélicas que reagem ao som (Raspberry Pi).")
     ap.add_argument("--janela", action="store_true", help="numa janela, em vez de tela cheia")
     ap.add_argument("--arquivo", help="analisa um WAV em vez do microfone")
-    ap.add_argument("--demo", action="store_true", help="batida interna, sem microfone")
+    ap.add_argument("--demo", action="store_true", help="batida interna, sem microfone nem rede")
+    ap.add_argument("--sem-rede", action="store_true", help="não espera o som do OBS pela rede")
     ap.add_argument("--escala", type=float, default=1 / 3, help="resolução interna em relação à tela (1/3 = 640x360 em Full HD)")
     ap.add_argument("--sem-flash", action="store_true", help="sem flashes de tela cheia")
     ap.add_argument("--foto", help="salva algumas imagens nesta pasta e sai (teste)")
@@ -434,12 +469,16 @@ def main():
         gl.glVertexAttribPointer(pos, 2, gl.GL_FLOAT, False, 0, None)
         gl.glDrawArrays(gl.GL_TRIANGLE_STRIP, 0, 4)
 
-    analisador = Analisador()
-    demo = Demo()
-    entrada = None
+    # one analyser per source: each keeps its own gain and tempo
+    entradas = []           # (name, input), best first
     if not args.demo:
-        entrada = Entrada(analisador, args.arquivo)
-        entrada.start()
+        if not (args.sem_rede or args.arquivo):
+            entradas.append(("rede", Rede(Analisador(), int(os.environ.get("RAVE_PORTA") or 1935))))
+        entradas.append(("arquivo" if args.arquivo else "microfone", Entrada(Analisador(), args.arquivo)))
+        for _, e in entradas:
+            e.start()
+    demo = Demo()
+    nome_fonte = None
 
     cena = nomes.index(args.cena) if args.cena else 0
     batida_troca = None
@@ -470,7 +509,11 @@ def main():
         dt = min(0.1, agora - anterior)
         anterior = agora
         t = agora - t0
-        fonte = analisador if (entrada and entrada.ativa) else demo
+        som, fonte = next(((n, e.a) for n, e in entradas if e.ativa), ("demo", demo))
+        if som != nome_fonte:
+            print(f"rave: som agora vem de: {som}", flush=True)
+            nome_fonte = som
+            batida_troca = None     # each source counts beats on its own
         grave, medio, agudo, bpm, fase, batidas, onset, inten, drop = fonte.ler()
 
         # beat pulse: jumps on an onset, decays in ~0.2 s
@@ -544,7 +587,7 @@ def main():
         intervalo = float(os.environ.get("RAVE_FPS") or 0)
         intervalo = 5.0 if 0 < intervalo <= 1 else intervalo
         if intervalo and int(agora / intervalo) != int((agora - dt) / intervalo):
-            print(f"rave: {fps:.1f} fps, interno {w}x{h}, cena {nomes[cena]}, {'som' if fonte is analisador else 'demo'}, {bpm:.0f} BPM", flush=True)
+            print(f"rave: {fps:.1f} fps, interno {w}x{h}, cena {nomes[cena]}, {som}, {bpm:.0f} BPM", flush=True)
         if fps < 22 and len(tempos) == tempos.maxlen and escala > 0.12 and not args.foto:
             lento_desde = lento_desde or agora
             if agora - lento_desde > 3:

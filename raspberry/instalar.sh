@@ -11,6 +11,7 @@ python3 -c "import numpy" 2>/dev/null || falta+=(python3-numpy)
 python3 -c "import pygame" 2>/dev/null || falta+=(python3-pygame)
 python3 -c "import OpenGL" 2>/dev/null || falta+=(python3-opengl)
 command -v arecord >/dev/null || falta+=(alsa-utils)
+command -v ffmpeg >/dev/null || falta+=(ffmpeg)      # recebe o som do OBS do central pela rede
 if [ ${#falta[@]} -gt 0 ]; then
 	echo "Instalando o que falta: ${falta[*]}"
 	sudo apt-get install -y "${falta[@]}"

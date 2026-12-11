@@ -309,6 +309,7 @@ flowchart LR
     D --> E["Cria no OBS o perfil<br>e a coleção Robocode"]
     E --> T["Abre o OBS e testa a câmera geral,<br>a mesa de som e as telas"]
     T --> F["Atalhos MediaMTX<br>e OBS ROBOCODE"]
+    E -.-> R["Pergunta o IP do<br>Raspberry Pi da Rave"]
 ```
 
 - O **MediaMTX** fica em `C:\MediaMTX` e passa a **abrir sozinho** quando o
@@ -331,6 +332,14 @@ flowchart LR
   abra o PowerShell na pasta `obs\instalar` e rode, por exemplo,
   `.\central.ps1 -Webcam "USB2.0 PC CAMERA" -MesaDeSom "USB Audio CODEC"`.
 - Sem reserva de endereço no roteador (seção 2.4): `.\central.ps1 -IpFixo 192.168.68.10`.
+- **Raspberry Pi da Rave** (imagens que dançam com a música, pasta
+  [`raspberry/`](../raspberry/README.md)): o script pergunta o IP do Pi
+  (**Enter** = 192.168.0.8; **n** = sem Rave) e testa se ele responde. Enquanto o
+  OBS transmite, o script `obs\scripts\rave-raspberry.lua` manda o som do
+  programa também para o Pi, com os mesmos codificadores da transmissão (nada a
+  mais no central, e o YouTube não é afetado). Se o Pi estiver desligado, o OBS
+  tenta de novo a cada 5 s. Para trocar o IP depois: OBS → **Ferramentas →
+  Scripts** → `rave-raspberry.lua`. Sem perguntar: `.\central.ps1 -Rave 192.168.0.8`.
 
 Pode rodar o script de novo quando quiser: ele guarda uma cópia do que havia
 antes (na pasta `%APPDATA%\obs-studio\backups-robocode`) e **não apaga a chave do YouTube**.

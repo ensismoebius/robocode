@@ -121,6 +121,13 @@ que havia antes na pasta `backups-robocode`, dentro da configuração do OBS
 - Cria os atalhos **MediaMTX** (também abre sozinho quando o Windows liga) e
   **OBS ROBOCODE**.
 - **Não mexe na chave do YouTube**: cole no OBS, em Configurações → Transmissão.
+- Pergunta o IP do **Raspberry Pi da Rave** (Enter = 192.168.0.8; `n` = sem Rave;
+  ou `-Rave IP`), testa a porta 1935 dele e põe na coleção o script
+  `obs\scripts\rave-raspberry.lua`: enquanto o OBS transmite, ele manda o som
+  para o Pi por RTMP (`rtmp://IP:1935/live`, chave `rave`), com os mesmos
+  codificadores, e tenta de novo a cada 5 s se o Pi não responder
+  ([`raspberry/README.md`](../../raspberry/README.md)). O `central-linux.sh` faz o
+  mesmo (`--rave IP`).
 - Libera câmera e microfone na privacidade do Windows, abre o OBS por alguns
   segundos e **confere** a câmera geral (testa cada webcam até uma mandar
   imagem), a mesa de som (só a escolhida: trocar sozinho por outro microfone

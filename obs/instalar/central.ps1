@@ -12,6 +12,8 @@
     4. cria no OBS o perfil e a coleção "Robocode", com todas as cenas do campeonato;
        libera câmera e microfone na privacidade do Windows, abre o OBS por alguns segundos e
        testa a câmera geral, a mesa de som e as telas (conferir-fontes.ps1);
+       pergunta o IP do Raspberry Pi da Rave: enquanto transmite, o OBS manda o som para ele
+       (script obs\scripts\rave-raspberry.lua);
     5. cria na Área de Trabalho os atalhos "MediaMTX" e "OBS ROBOCODE", e põe o MediaMTX
        para abrir sozinho quando o Windows liga.
   A chave de transmissão do YouTube NÃO é tocada: você cola no OBS (Configurações > Transmissão).
@@ -26,12 +28,14 @@
   .\central.ps1 -Webcam "USB2.0 PC CAMERA" -MesaDeSom "USB Audio CODEC"
   .\central.ps1 -IpFixo 192.168.68.10
   .\central.ps1 -TaxaKbps 1800      # internet ainda mais fraca
+  .\central.ps1 -Rave 192.168.0.8   # IP do Raspberry Pi da Rave sem perguntar ("nao" = sem Rave)
 #>
 param(
     [string]$Webcam = "",
     [string]$MesaDeSom = "default",
     [int]$TaxaKbps = 2500,          # 720p leve: a internet da escola é limitada
     [string]$IpFixo = "",
+    [string]$Rave = "",             # IP do Raspberry Pi da Rave; vazio = pergunta; "nao" = sem Rave
     [switch]$SemInstalar,
     [switch]$EtapaAdmin
 )
@@ -214,6 +218,35 @@ if ($EtapaAdmin) {
 }
 
 # ---------------------------------------------------------------------------
+# Raspberry Pi da Rave (pasta raspberry/ do repositório): imagens que dançam com o som. O Pi fica
+# em outra rede e não alcança o central, então é o OBS que empurra o som para ele: o script
+# obs\scripts\rave-raspberry.lua abre, enquanto o OBS transmite, uma segunda saída RTMP para
+# rtmp://<Pi>:1935/live (chave "rave") com os mesmos codificadores, e tenta de novo a cada 5 s.
+# ---------------------------------------------------------------------------
+function Perguntar-Rave([string]$sugerido) {
+    $perguntar = -not ($Rave -or $env:ROBOCODE_RAVE)
+    if ($Rave) { $sugerido = $Rave } elseif ($env:ROBOCODE_RAVE) { $sugerido = $env:ROBOCODE_RAVE }
+    while ($true) {
+        $ip = $sugerido
+        if ($perguntar) {
+            $r = Read-Host "IP do Raspberry Pi da Rave (Enter = $sugerido; n = sem Rave)"
+            if ($r.Trim()) { $ip = $r.Trim() }
+        }
+        if ($ip -match '^(n|nao|não|sem|nenhum)$') { return "" }
+        $ok = $ip -match '^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$' -and
+              @($Matches[1], $Matches[2], $Matches[3], $Matches[4] | Where-Object { [int]$_ -gt 255 }).Count -eq 0
+        if ($ok) { return $ip }
+        Aviso "'$ip' não é um IP (exemplo: 192.168.0.8)."
+        if (-not $perguntar) { throw "'$ip' não é um IP para o Raspberry Pi da Rave." }
+    }
+}
+# O rave.py espera o OBS na porta 1935 (TCP). Uma conexão vazia não atrapalha: ele volta a esperar.
+function Testar-Rave([string]$ip) {
+    $c = New-Object Net.Sockets.TcpClient
+    try { return ($c.ConnectAsync($ip, 1935).Wait(2500) -and $c.Connected) } catch { return $false } finally { $c.Close() }
+}
+
+# ---------------------------------------------------------------------------
 # Parte normal (na conta de quem vai operar a transmissão)
 # ---------------------------------------------------------------------------
 Write-Host "=== Robocode · preparar o computador CENTRAL ===" -ForegroundColor Cyan
@@ -264,6 +297,15 @@ if (-not $Webcam) {
 }
 if ($Webcam) { Ok "O Windows mostra a webcam '$Webcam' (será testada no OBS)" } else { Aviso "O Windows não mostra nenhuma webcam; o OBS vai procurar mesmo assim." }
 if ($MesaDeSom -eq "default") { Ok "Mesa de som: entrada de áudio padrão do Windows (deixe a mesa USB como padrão)" } else { Ok "Mesa de som: $MesaDeSom" }
+
+Passo "Raspberry Pi da Rave (imagens que dançam com o som)"
+$ipRave = Perguntar-Rave "192.168.0.8"
+if (-not $ipRave) { Ok "Sem Rave: o OBS não manda o som para nenhum Raspberry Pi" }
+elseif (Testar-Rave $ipRave) { Ok "Raspberry Pi $ipRave respondeu: enquanto o OBS transmite, ele recebe o som" }
+else {
+    Aviso "O Raspberry Pi $ipRave não respondeu agora (desligado, ou em outro endereço). Tudo bem: enquanto"
+    Write-Host "        transmite, o OBS tenta de novo a cada 5 s. Para trocar o IP depois: OBS > Ferramentas > Scripts."
+}
 
 Passo "Configurando o OBS (perfil e coleção '$PERFIL')"
 $cfg = Join-Path $env:APPDATA "obs-studio"
@@ -360,6 +402,10 @@ $dirObs = $destino.Replace("\", "/")
 function Montar-Colecao([string]$cam, [string]$mesa) {
     $j = $textoModelo.Replace("__OBS_URL__", (Json-Texto $urlObs)).Replace("__OBS_DIR__", (Json-Texto $dirObs))
     $j = $j.Replace('"__HW_DECODE__"', $ajHw).Replace('"__PRELOAD__"', $ajPreload).Replace('"__FECHAR_RARAS__"', $ajFechar)
+    if ($ipRave) {
+        $j = $j.Replace('"modules": {}', '"modules": {"scripts-tool": [{"path": "' + (Json-Texto "$dirObs/scripts/rave-raspberry.lua") +
+            '", "settings": {"ip": "' + $ipRave + '", "ligado": true}}]}')
+    }
     Gravar-Texto $arqColecao $j.Replace("__WEBCAM__", (Json-Texto $cam)).Replace("__MESA__", (Json-Texto $mesa))
 }
 # Primeiro palpite ("Nome:" = o OBS procura a webcam pelo nome); a conferência abaixo acerta
@@ -449,6 +495,7 @@ if ($ips -notmatch '(^|, )192\.168\.68\.10($|,)') {
     Write-Host "    !!  No evento o central precisa ter 192.168.68.10: reserve no roteador (tutorial, seção 2.4) ou rode com -IpFixo 192.168.68.10." -ForegroundColor Yellow
 }
 Write-Host "Celulares, notebooks e o computador das batalhas precisam enviar para esse endereço."
+if ($ipRave) { Write-Host "Rave: enquanto o OBS transmite, o som vai também para o Raspberry Pi $ipRave (OBS > Ferramentas > Scripts)." }
 Write-Host ""
 Write-Host "Falta fazer, uma vez:"
 Write-Host "  1. Abra o atalho 'MediaMTX' (ou reinicie o Windows: ele abre sozinho)."
