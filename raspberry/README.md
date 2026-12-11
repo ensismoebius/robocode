@@ -69,6 +69,15 @@ precisaria baixar e instalar uma DLL de terceiros
 ([versões](https://github.com/sorayuki/obs-multi-rtmp/releases/),
 [fórum](https://obsproject.com/forum/threads/multiple-rtmp-outputs-plugin.122535/page-29)).
 
+**Testar à mão, pelo OBS do central:** sem transmitir, ponha no programa a cena
+**TESTE RAVE**. Ela toca `obs/sons/teste-rave.ogg` (batida sintética de
+128 BPM, com uma pausa e um drop), e o script manda o som para o Pi com
+codificadores próprios e leves (640x360, 800 kbps), só enquanto a cena estiver
+no ar. Em 1 ou 2 segundos o Pi sai da espera e pulsa; saindo da cena, volta à
+espera. Transmitindo, vale sempre o som da transmissão. A cena vem nos modelos
+do instalador; para pôr numa coleção que já existe, com o OBS fechado:
+`python3 obs/ferramentas/cena_teste_rave.py ~/.config/obs-studio/basic/scenes/Robocode.json --pasta ~/obs`.
+
 Para testar sem o OBS, de qualquer computador da rede do central:
 
 ```bash
@@ -188,6 +197,7 @@ OBS), `--arquivo musica.wav` (usa um arquivo em vez do microfone), `--cena laser
 | Desempenho no Pi 3 | Em tela cheia, 1920x1080, imagem interna de 640x360: 45 a 54 quadros por segundo, conforme a cena. |
 | Abrir sozinho, em tela cheia | O Pi foi reiniciado duas vezes e as imagens voltaram sozinhas: uma única cópia, cobrindo a tela inteira (1920x1080, sem a barra da área de trabalho; conferido com fotos da tela). O atalho da área de trabalho, com a visualização parada, a abriu; com ela aberta, não abriu outra. |
 | Som pela rede | Daqui (mesma rede do central), um envio RTMP de teste: o som entra em 0,6 s e fica 0,3 s atrás do envio; 128 BPM; volta à espera 1 s depois que o envio para. |
+| Cena TESTE RAVE | OBS 33.0.3 com a coleção do modelo do central: com a cena no programa (sem transmitir), o Pi passou a `rede` em menos de 1 s, 128 BPM; trocando para INTERVALO, voltou à espera em ~2 s; de volta à TESTE RAVE, `rede` de novo em ~1 s. |
 | Modo espera | Fotos da tela no Pi: em espera, imagem escura e lenta, sem flashes; com o envio de teste, clara e pulsando; de volta à espera quando o envio para. |
 | Script do OBS | OBS 33.0.3 com o `rave-raspberry.lua`, transmitindo para um servidor de teste: o Pi passou a `rede` com 128 BPM. Com o Pi desligado no início, o script tentou a cada 5 s e conectou quando ele voltou; com o Pi reiniciado no meio, o OBS reconectou sozinho; parar e voltar a transmitir funcionou; a transmissão principal nunca caiu. Parar a transmissão enquanto o Pi não responde leva 0,8 s (sem travar o OBS). |
 | **Não testado** | Um microfone de verdade (o Pi não tem nenhum ligado). Quando ligar um, confira que aparece `microfone` em vez de `espera`. O script no OBS do Windows do central (testado no OBS do Linux; a programação em Lua é a mesma). |

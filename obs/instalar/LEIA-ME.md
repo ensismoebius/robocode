@@ -46,6 +46,7 @@ APKs e chamam o script do papel escolhido):
 | `modelos/batalhas.json` | Coleção do computador das batalhas no Windows (no Linux, o script monta a dele) |
 | `comum-linux.sh` | Funções usadas por `central-linux.sh` e `comentarista-linux.sh` |
 | `achar-central.ps1`, `achar-central.py` | Acham o central na rede, como o OBS Blade: mandam o mesmo "olá" SRT do teste do central para o último endereço conhecido e, se ele não responder, para todos os da rede de uma vez (até /22), e ficam com o que responder. Os instaladores os usam para não perguntar o IP; os atalhos **TRANSMITIR** rodam uma cópia (em `%LOCALAPPDATA%\Robocode` ou `~/.local/share/robocode`) a cada vez que abrem, corrigem o endereço no perfil do OBS e só então o abrem |
+| `../ferramentas/cena_teste_rave.py` | Põe a cena TESTE RAVE numa coleção do central (modelos ou coleção de verdade, com `--pasta ~/obs`); pode rodar de novo |
 | `../ferramentas/gerar_modelos.py` | Refaz os modelos a partir da coleção Robocode do computador Linux. Rode de novo depois de mudar alguma cena lá: `~/.venv/bin/python obs/ferramentas/gerar_modelos.py` |
 
 **Apps dos celulares** (sem script: instale o arquivo direto no celular, ou com
@@ -127,7 +128,9 @@ que havia antes na pasta `backups-robocode`, dentro da configuração do OBS
   para o Pi por RTMP (`rtmp://IP:1935/live`, chave `rave`), com os mesmos
   codificadores, e tenta de novo a cada 5 s se o Pi não responder
   ([`raspberry/README.md`](../../raspberry/README.md)). O `central-linux.sh` faz o
-  mesmo (`--rave IP`).
+  mesmo (`--rave IP`). A cena **TESTE RAVE** (tutorial, seção 8.4) toca uma
+  música de teste e, sem transmitir, manda o som para o Pi: serve para testar à
+  mão a qualquer hora.
 - Libera câmera e microfone na privacidade do Windows, abre o OBS por alguns
   segundos e **confere** a câmera geral (testa cada webcam até uma mandar
   imagem), a mesa de som (só a escolhida: trocar sozinho por outro microfone

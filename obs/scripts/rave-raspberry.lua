@@ -9,18 +9,25 @@ O Pi não consegue chamar o central (redes diferentes), então é o central que 
 estiver desligado ou reiniciando, o script tenta de novo a cada 5 s: pode ligar o Pi a qualquer
 hora. A transmissão do YouTube nunca é afetada.
 
-Configure em Ferramentas > Scripts > rave-raspberry.lua (o instalador central.ps1 já deixa pronto).
+Teste a qualquer hora, sem transmitir: ponha a cena TESTE RAVE no programa. Ela toca uma música
+de teste, e o script manda o som para o Pi com codificadores próprios e leves (640x360), só
+enquanto a cena estiver no ar. Transmitindo, vale sempre a saída da transmissão.
+
+Configure em Ferramentas > Scripts > rave-raspberry.lua (o instalador do central já deixa pronto).
 ]]
 
 obs = obslua
 
 local PORTA, CHAVE, INTERVALO_MS = 1935, "rave", 5000
+local CENA_TESTE = "TESTE RAVE"
 
 local ip = ""
 local ligado = true
 local saida, servico, sinais = nil, nil, nil
 local estado = "parado"     -- parado | tentando (conectando) | enviando
 local descartar = false     -- IP mudou ou foi desligado: refazer a saída
+local modo = nil            -- "transmissao" (codificadores do YouTube) | "teste" (cena TESTE RAVE)
+local venc_teste, aenc_teste = nil, nil
 local ultimo_aviso = ""
 
 local function log(t)
@@ -30,7 +37,10 @@ local function log(t)
     end
 end
 
-local function ao_comecar(_) estado = "enviando"; log("Rave: mandando o som para " .. ip) end
+local function ao_comecar(_)
+    estado = "enviando"
+    log("Rave: mandando o som para " .. ip .. (modo == "teste" and " (teste: cena " .. CENA_TESTE .. ")" or ""))
+end
 local function ao_parar(cd)
     local codigo = obs.calldata_int(cd, "code")
     estado = "parado"
@@ -54,13 +64,57 @@ local function soltar()
     estado = "parado"
 end
 
-local function iniciar()
-    local principal = obs.obs_frontend_get_streaming_output()
-    if principal == nil then return end
-    local venc = obs.obs_output_get_video_encoder(principal)
-    local aenc = obs.obs_output_get_audio_encoder(principal, 0)
-    obs.obs_output_release(principal)
+local function cena_no_programa()
+    local cena = obs.obs_frontend_get_current_scene()
+    if cena == nil then return "" end
+    local nome = obs.obs_source_get_name(cena)
+    obs.obs_source_release(cena)
+    return nome
+end
+
+-- Transmitindo: sempre a saída da transmissão. Sem transmitir: só com a cena de teste no programa.
+local function modo_desejado()
+    if obs.obs_frontend_streaming_active() then return "transmissao" end
+    if cena_no_programa() == CENA_TESTE then return "teste" end
+    return nil
+end
+
+-- Codificadores do teste: leves (o Pi descarta o vídeo), quadro-chave a cada 1 s para começar logo
+local function codificadores_teste()
+    if venc_teste == nil then
+        local v = obs.obs_data_create()
+        obs.obs_data_set_string(v, "rate_control", "CBR")
+        obs.obs_data_set_int(v, "bitrate", 800)
+        obs.obs_data_set_string(v, "preset", "ultrafast")
+        obs.obs_data_set_int(v, "keyint_sec", 1)
+        venc_teste = obs.obs_video_encoder_create("obs_x264", "rave-teste-video", v, nil)
+        obs.obs_data_release(v)
+        obs.obs_encoder_set_scaled_size(venc_teste, 640, 360)
+        obs.obs_encoder_set_video(venc_teste, obs.obs_get_video())
+    end
+    if aenc_teste == nil then
+        local a = obs.obs_data_create()
+        obs.obs_data_set_int(a, "bitrate", 96)
+        aenc_teste = obs.obs_audio_encoder_create("ffmpeg_aac", "rave-teste-audio", a, 0, nil)
+        obs.obs_data_release(a)
+        obs.obs_encoder_set_audio(aenc_teste, obs.obs_get_audio())
+    end
+    return venc_teste, aenc_teste
+end
+
+local function iniciar(desejado)
+    local venc, aenc
+    if desejado == "teste" then
+        venc, aenc = codificadores_teste()
+    else
+        local principal = obs.obs_frontend_get_streaming_output()
+        if principal == nil then return end
+        venc = obs.obs_output_get_video_encoder(principal)
+        aenc = obs.obs_output_get_audio_encoder(principal, 0)
+        obs.obs_output_release(principal)
+    end
     if venc == nil or aenc == nil then return end
+    modo = desejado
 
     local cfg = obs.obs_data_create()
     obs.obs_data_set_string(cfg, "server", "rtmp://" .. ip .. ":" .. PORTA .. "/live")
@@ -81,21 +135,23 @@ local function iniciar()
     if not obs.obs_output_start(saida) then estado = "parado" end
 end
 
--- A cada 5 s (e quando a transmissão começa ou para): arruma a saída para o Pi sem nunca travar o OBS.
+-- A cada 5 s (e quando a transmissão ou a cena muda): arruma a saída para o Pi sem nunca travar o OBS.
 local function vigiar()
-    local transmitindo = obs.obs_frontend_streaming_active()
+    local desejado = modo_desejado()
     if saida ~= nil then
         if estado == "parado" then
             soltar()
-        elseif estado == "enviando" and (descartar or not transmitindo) then
+        elseif estado == "enviando" and (descartar or desejado ~= modo) then
             obs.obs_output_stop(saida)      -- assíncrono; o sinal "stop" marca "parado" e a próxima volta solta
+            if desejado ~= modo and desejado == nil then log("Rave: parei de mandar o som (sem transmissão nem cena " .. CENA_TESTE .. ")") end
         end                                 -- "tentando": espera a tentativa acabar
     end
-    if saida == nil and transmitindo and ligado and ip ~= "" then iniciar() end
+    if saida == nil and desejado ~= nil and ligado and ip ~= "" then iniciar(desejado) end
 end
 
 local function evento(e)
-    if e == obs.OBS_FRONTEND_EVENT_STREAMING_STARTED or e == obs.OBS_FRONTEND_EVENT_STREAMING_STOPPED then
+    if e == obs.OBS_FRONTEND_EVENT_STREAMING_STARTED or e == obs.OBS_FRONTEND_EVENT_STREAMING_STOPPED
+        or e == obs.OBS_FRONTEND_EVENT_SCENE_CHANGED then
         vigiar()
     end
 end
@@ -103,7 +159,8 @@ end
 function script_description()
     return "<b>Robocode Rave</b><br>Enquanto transmite, manda o som do programa para o Raspberry Pi " ..
         "(rtmp://IP:1935/live, chave rave). Usa os codificadores da transmissão; tenta de novo a cada 5 s " ..
-        "se o Pi estiver desligado. Não afeta o YouTube."
+        "se o Pi estiver desligado. Não afeta o YouTube.<br><b>Teste:</b> sem transmitir, ponha a cena " ..
+        CENA_TESTE .. " no programa: ela toca uma música de teste e o som vai para o Pi."
 end
 
 function script_properties()
@@ -140,4 +197,6 @@ function script_unload()
         if obs.obs_output_active(saida) then obs.obs_output_stop(saida) end
         soltar()
     end
+    if venc_teste ~= nil then obs.obs_encoder_release(venc_teste); venc_teste = nil end
+    if aenc_teste ~= nil then obs.obs_encoder_release(aenc_teste); aenc_teste = nil end
 end

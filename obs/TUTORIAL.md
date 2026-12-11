@@ -340,6 +340,8 @@ flowchart LR
   mais no central, e o YouTube não é afetado). Se o Pi estiver desligado, o OBS
   tenta de novo a cada 5 s. Para trocar o IP depois: OBS → **Ferramentas →
   Scripts** → `rave-raspberry.lua`. Sem perguntar: `.\central.ps1 -Rave 192.168.0.8`.
+  **Para testar a qualquer hora**, sem transmitir: ponha a cena **TESTE RAVE**
+  no programa (seção 8.4, cena 8). O Pi deve passar a pulsar em 1 ou 2 segundos.
 
 Pode rodar o script de novo quando quiser: ele guarda uma cópia do que havia
 antes (na pasta `%APPDATA%\obs-studio\backups-robocode`) e **não apaga a chave do YouTube**.
@@ -1246,6 +1248,21 @@ passa um pouco da caixa. Sem o corte, ela invadiria a câmera de baixo.
 #### Cena 7 · INTERVALO (F7)
 1. Navegador `intervalo.html?titulo=INTERVALO&sub=VOLTAMOS+JÁ&min=10&msgs=Frase+1|Frase+2|Frase+3`
 2. Mídia `Música intervalo` (escolha o arquivo e marque **Loop**)
+
+#### Cena 8 · TESTE RAVE (sem tecla)
+Para testar o Raspberry Pi da Rave ([`raspberry/`](../raspberry/README.md)) à
+mão, **sem transmitir**. Clique nela (no modo estúdio, passe-a para o
+programa): ela toca uma música de teste (batida de 128 BPM, com uma pausa e um
+drop) e o script `rave-raspberry.lua` manda o som para o Pi. Em 1 ou 2 segundos
+as imagens do Pi ficam claras e pulsam com a batida; o drop troca a cena.
+Saindo dela, o envio para e o Pi volta à espera (escuro e lento).
+1. Mídia `Música teste Rave` (`sons/teste-rave.ogg`, em loop; só toca com a cena no ar)
+2. Navegador `Tela teste Rave` (`intervalo.html` com "TESTE DA RAVE · FORA DO AR")
+
+**Não use esta cena transmitindo:** a música iria para o ar. Transmitindo, o
+Pi já recebe o som da transmissão. Se nada acontecer: confira em
+**Ferramentas → Scripts → `rave-raspberry.lua`** o IP do Pi e o log (deve
+aparecer "Rave: mandando o som para … (teste: cena TESTE RAVE)").
 
 ### 8.5 As transições
 
