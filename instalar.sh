@@ -8,6 +8,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh | bash -s -- central
 #   ... | bash -s -- comentarista 1      (ou 2)
 #   ... | bash -s -- batalhas
+#   ... | bash -s -- raspberry           (no próprio Raspberry Pi: as imagens da Rave)
 #   ... | bash -s -- baixar              (só baixa a pasta obs)
 # Opções depois do nome vão para o script do papel, ex.: ... | bash -s -- comentarista 1 --latencia 200
 #
@@ -110,6 +111,24 @@ principal() {
 		printf '  %sOK%s  arquivos em %s\n' "$VD" "$Z" "$OBS"
 	}
 
+	# Raspberry Pi da Rave: só os arquivos da pasta raspberry (uns 60 kB)
+	baixar_rave() {
+		local tmp p
+		tmp=$(mktemp -d)
+		mkdir -p "$tmp/raspberry"
+		for p in rave.py rave.service rave-autostart.desktop instalar.sh README.md; do
+			if [ -n "${ROBOCODE_LOCAL:-}" ]; then
+				cp "$ROBOCODE_LOCAL/raspberry/$p" "$tmp/raspberry/$p" || { rm -rf "$tmp"; return 1; }
+			else
+				printf '  baixando raspberry/%s\n' "$p"
+				curl -fsSL -o "$tmp/raspberry/$p" "https://raw.githubusercontent.com/$REPO/$REF/raspberry/$p" ||
+					{ printf '  %sFalhou: raspberry/%s%s\n' "$RS" "$p" "$Z"; rm -rf "$tmp"; return 1; }
+			fi
+		done
+		mkdir -p "$DESTINO" && rm -rf "$DESTINO/raspberry" && mv "$tmp/raspberry" "$DESTINO/raspberry" && rm -rf "$tmp"
+		printf '  %sOK%s  arquivos em %s/raspberry\n' "$VD" "$Z" "$DESTINO"
+	}
+
 	garantir_arquivos() {
 		[ "${BAIXADO:-0}" = 1 ] && return 0
 		printf '\n'
@@ -120,6 +139,13 @@ principal() {
 
 	executar() {
 		local papel="$1"; shift
+		if [ "$papel" = raspberry ]; then
+			printf '\n'
+			baixar_rave || { printf '\n  %sNão consegui baixar os arquivos. Confira a internet e tente de novo.%s\n' "$RS" "$Z"; return 1; }
+			printf '\n'
+			bash "$DESTINO/raspberry/instalar.sh" "$@"
+			return
+		fi
 		garantir_arquivos || return 1
 		printf '\n'
 		case "$papel" in
@@ -143,11 +169,11 @@ principal() {
 	if [ $# -gt 0 ]; then
 		local papel="$1"; shift
 		case "$papel" in
-			central|batalhas|baixar) executar "$papel" "$@"; return ;;
+			central|batalhas|baixar|raspberry) executar "$papel" "$@"; return ;;
 			comentarista)
 				[ "${1:-}" = 1 ] || [ "${1:-}" = 2 ] || { printf 'Use: comentarista 1 ou comentarista 2\n'; return 1; }
 				executar comentarista "$@"; return ;;
-			*) printf 'Opção desconhecida: %s (use central, comentarista 1, comentarista 2, batalhas ou baixar)\n' "$papel"; return 1 ;;
+			*) printf 'Opção desconhecida: %s (use central, comentarista 1, comentarista 2, batalhas, raspberry ou baixar)\n' "$papel"; return 1 ;;
 		esac
 	fi
 
@@ -158,6 +184,7 @@ principal() {
 			"Notebook da COMENTARISTA 1 · Maria · robô P1" \
 			"Notebook da COMENTARISTA 2 · Lívia · robô P2" \
 			"Computador das BATALHAS · envia a tela do campeonato" \
+			"RASPBERRY PI da Rave · imagens que dançam com o som" \
 			"Só baixar a pasta obs (telas, tutorial)" \
 			"Sair"
 		case "$ESCOLHA" in
@@ -165,7 +192,8 @@ principal() {
 			1) executar comentarista 1 ;;
 			2) executar comentarista 2 ;;
 			3) executar batalhas ;;
-			4) executar baixar ;;
+			4) executar raspberry ;;
+			5) executar baixar ;;
 			*) limpar_tela; printf '  Até a próxima!\n'; return 0 ;;
 		esac
 		pausar

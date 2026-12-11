@@ -30,6 +30,7 @@ No menu, use as setas e **Enter** (ou o número da opção):
 | **Notebook da COMENTARISTA 1** | O da Maria (comenta o robô P1) | OBS que envia a tela, a webcam e o headset como `coment1` |
 | **Notebook da COMENTARISTA 2** | O da Lívia (comenta o robô P2) | OBS que envia a tela, a webcam e o headset como `coment2` |
 | **Computador das BATALHAS** | O que roda o programa do campeonato | OBS que envia a tela e o som do programa como `batalha` |
+| **RASPBERRY PI da Rave** | O Raspberry Pi ligado ao monitor ou projetor (só Linux; rode no próprio Pi) | Imagens que dançam com o som que o OBS do central manda ([detalhes](raspberry/README.md)) |
 | **Só baixar a pasta obs** | Qualquer um | Baixa as telas, os scripts e o tutorial, sem instalar nada |
 
 Os três papéis funcionam tanto no Windows quanto no Linux. Quando o script

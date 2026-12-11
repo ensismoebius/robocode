@@ -5,6 +5,7 @@ Cada computador do campeonato tem um script que o prepara. Há dois jeitos de ro
 - **Com internet, um comando só** (mostra um menu e baixa o que precisa):
   - Windows, no PowerShell: `irm https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.ps1 | iex`
   - Linux, no Terminal: `curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh | bash`
+  - Raspberry Pi da Rave, no próprio Pi: `curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh | bash -s -- raspberry`
 
   Detalhes no [README do repositório](../../README.md).
 - **Sem internet:** copie a pasta `obs` inteira (com esta pasta `instalar`
@@ -45,6 +46,7 @@ APKs e chamam o script do papel escolhido):
 | `modelos/comentarista.json`, `modelos/comentarista-linux.json` | Coleção de cenas dos notebooks; o script preenche webcam e microfone |
 | `modelos/batalhas.json` | Coleção do computador das batalhas no Windows (no Linux, o script monta a dele) |
 | `comum-linux.sh` | Funções usadas por `central-linux.sh` e `comentarista-linux.sh` |
+| `achar-rave.py` | Acha o Raspberry Pi da Rave na rede: manda "robocode-rave?" para a porta UDP 1935 (o `rave.py` responde com o nome do Pi), primeiro ao último endereço conhecido e depois à rede inteira. O `central-linux.sh` o usa para não perguntar o IP; o atalho **Robocode · OBS central** roda uma cópia (em `~/.local/share/robocode`) antes de abrir o OBS e corrige o IP no script da coleção se o Pi mudou de endereço (com o OBS fechado; se não achar o Pi, abre o OBS do mesmo jeito) |
 | `achar-central.ps1`, `achar-central.py` | Acham o central na rede, como o OBS Blade: mandam o mesmo "olá" SRT do teste do central para o último endereço conhecido e, se ele não responder, para todos os da rede de uma vez (até /22), e ficam com o que responder. Os instaladores os usam para não perguntar o IP; os atalhos **TRANSMITIR** rodam uma cópia (em `%LOCALAPPDATA%\Robocode` ou `~/.local/share/robocode`) a cada vez que abrem, corrigem o endereço no perfil do OBS e só então o abrem |
 | `../ferramentas/cena_teste_rave.py` | Põe a cena TESTE RAVE numa coleção do central (modelos ou coleção de verdade, com `--pasta ~/obs`); pode rodar de novo |
 | `../ferramentas/gerar_modelos.py` | Refaz os modelos a partir da coleção Robocode do computador Linux. Rode de novo depois de mudar alguma cena lá: `~/.venv/bin/python obs/ferramentas/gerar_modelos.py` |

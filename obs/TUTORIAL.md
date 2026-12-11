@@ -334,7 +334,10 @@ flowchart LR
 - Sem reserva de endereço no roteador (seção 2.4): `.\central.ps1 -IpFixo 192.168.68.10`.
 - **Raspberry Pi da Rave** (imagens que dançam com a música, pasta
   [`raspberry/`](../raspberry/README.md)): o script pergunta o IP do Pi
-  (**Enter** = 192.168.0.8; **n** = sem Rave) e testa se ele responde. Enquanto o
+  (**Enter** = 192.168.0.8; **n** = sem Rave) e testa se ele responde. No
+  central Linux (`central-linux.sh`), ele **acha o Pi sozinho** na rede, e o
+  atalho **Robocode · OBS central** procura de novo a cada vez que abre e corrige
+  o IP se a rede mudou: não é preciso fazer nada no dia. Enquanto o
   OBS transmite, o script `obs\scripts\rave-raspberry.lua` manda o som do
   programa também para o Pi, com os mesmos codificadores da transmissão (nada a
   mais no central, e o YouTube não é afetado). Se o Pi estiver desligado, o OBS

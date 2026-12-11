@@ -20,11 +20,13 @@ Usage:
   python3 rave.py --arquivo m.wav    # plays the analysis from a WAV file (tests, demos)
   python3 rave.py --foto pasta       # renders a few frames to PNG and exits (tests)
 Keys: Esc/Q quit, Space/→ next scene, F toggles flashes.
-Network: OBS (obs-multi-rtmp plugin, or ffmpeg) pushes to rtmp://<pi>:1935/live with stream key "rave".
+Network: OBS (obs/scripts/rave-raspberry.lua, or ffmpeg) pushes to rtmp://<pi>:1935/live with stream key "rave".
+It also answers "robocode-rave?" on UDP 1935, so the central's installer and OBS shortcut find the Pi
+on any network (obs/instalar/achar-rave.py).
 Environment: RAVE_FPS=N logs frame rate, tempo and scene changes every N seconds (1 = every 5 s);
              RAVE_PORTA=N listens on another RTMP port.
 """
-import argparse, glob, math, os, subprocess, sys, threading, time, wave
+import argparse, glob, math, os, socket, subprocess, sys, threading, time, wave
 from collections import deque
 
 import numpy as np
@@ -264,6 +266,27 @@ class Entrada(threading.Thread):
             inicio = time.monotonic()
 
 
+OLA = b"robocode-rave?"
+
+
+def anunciar(porta):
+    """Answers the central's "where is the Rave?" (achar-rave.py) with this Pi's name."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.bind(("0.0.0.0", porta))
+    except OSError as e:
+        print(f"rave: não deu para anunciar na porta UDP {porta}: {e}", flush=True)
+        return
+    resposta = b"robocode-rave " + socket.gethostname().encode()
+    while True:
+        try:
+            dados, quem = s.recvfrom(64)
+            if dados.strip() == OLA:
+                s.sendto(resposta, quem)
+        except OSError:
+            time.sleep(1)
+
+
 class Rede(Entrada):
     """Waits for an RTMP stream (OBS on the central) and analyses its audio. The video, if any, is
     dropped without being decoded. ffmpeg serves one stream and exits when it ends: start it again."""
@@ -489,7 +512,9 @@ def main():
     entradas = []           # (name, input), best first
     if not args.demo:
         if not (args.sem_rede or args.arquivo):
-            entradas.append(("rede", Rede(Analisador(), int(os.environ.get("RAVE_PORTA") or 1935))))
+            porta = int(os.environ.get("RAVE_PORTA") or 1935)
+            entradas.append(("rede", Rede(Analisador(), porta)))
+            threading.Thread(target=anunciar, args=(porta,), daemon=True).start()
         entradas.append(("arquivo" if args.arquivo else "microfone", Entrada(Analisador(), args.arquivo)))
         for _, e in entradas:
             e.start()

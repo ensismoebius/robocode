@@ -157,6 +157,13 @@ rode lá dentro:
 ./instalar.sh
 ```
 
+Ou, com internet, um comando só, no próprio Pi (baixa só esta pasta e roda o
+`instalar.sh`; também é a opção **RASPBERRY PI da Rave** do menu):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.sh | bash -s -- raspberry
+```
+
 Ele instala o que faltar (`python3-numpy`, `python3-pygame`, `python3-opengl`,
 `alsa-utils`, `ffmpeg`), copia o `rave.py` para `~/rave` e liga a abertura automática,
 **sempre em tela cheia**:
@@ -167,6 +174,13 @@ Ele instala o que faltar (`python3-numpy`, `python3-pygame`, `python3-opengl`,
 - o atalho `~/.config/autostart/rave.desktop` chama o serviço toda vez que a
   área de trabalho inicia (por exemplo, depois de sair e entrar de novo na
   sessão). Se já estiver aberto, não abre outro.
+
+**Achar o Pi na rede.** O `rave.py` responde "robocode-rave <nome>" a um
+"robocode-rave?" na porta UDP 1935. O instalador do central Linux usa isso para
+achar o Pi sem perguntar o IP, e o atalho **Robocode · OBS central** procura de
+novo a cada vez que abre o OBS e corrige o IP no script se a rede mudou
+(`obs/instalar/achar-rave.py`). No dia do evento, basta o Pi e o central
+estarem na mesma rede.
 
 Daqui, pela rede:
 
@@ -197,6 +211,7 @@ OBS), `--arquivo musica.wav` (usa um arquivo em vez do microfone), `--cena laser
 | Desempenho no Pi 3 | Em tela cheia, 1920x1080, imagem interna de 640x360: 45 a 54 quadros por segundo, conforme a cena. |
 | Abrir sozinho, em tela cheia | O Pi foi reiniciado duas vezes e as imagens voltaram sozinhas: uma única cópia, cobrindo a tela inteira (1920x1080, sem a barra da área de trabalho; conferido com fotos da tela). O atalho da área de trabalho, com a visualização parada, a abriu; com ela aberta, não abriu outra. |
 | Som pela rede | Daqui (mesma rede do central), um envio RTMP de teste: o som entra em 0,6 s e fica 0,3 s atrás do envio; 128 BPM; volta à espera 1 s depois que o envio para. |
+| Achar o Pi | `achar-rave.py`: com o IP certo, 0,1 s; com um IP errado, achou o Pi varrendo a rede em 1,1 s. O modo do atalho corrigiu o IP numa cópia da coleção e abriu o comando; com o OBS aberto, não mexeu na coleção. |
 | Cena TESTE RAVE | OBS 33.0.3 com a coleção do modelo do central: com a cena no programa (sem transmitir), o Pi passou a `rede` em menos de 1 s, 128 BPM; trocando para INTERVALO, voltou à espera em ~2 s; de volta à TESTE RAVE, `rede` de novo em ~1 s. |
 | Modo espera | Fotos da tela no Pi: em espera, imagem escura e lenta, sem flashes; com o envio de teste, clara e pulsando; de volta à espera quando o envio para. |
 | Script do OBS | OBS 33.0.3 com o `rave-raspberry.lua`, transmitindo para um servidor de teste: o Pi passou a `rede` com 128 BPM. Com o Pi desligado no início, o script tentou a cada 5 s e conectou quando ele voltou; com o Pi reiniciado no meio, o OBS reconectou sozinho; parar e voltar a transmitir funcionou; a transmissão principal nunca caiu. Parar a transmissão enquanto o Pi não responde leva 0,8 s (sem travar o OBS). |

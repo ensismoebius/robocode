@@ -16,8 +16,9 @@
 #   4. cria no OBS o perfil e a coleção "Robocode", com todas as cenas do campeonato;
 #   5. cria os atalhos "Robocode · MediaMTX" (também abre sozinho ao entrar no sistema) e
 #      "Robocode · OBS central" (impede o computador de dormir enquanto o OBS está aberto);
-#   6. pergunta o IP do Raspberry Pi da Rave: enquanto transmite, o OBS manda o som para ele
-#      (script obs/scripts/rave-raspberry.lua).
+#   6. acha o Raspberry Pi da Rave na rede (ou pergunta o IP): enquanto transmite, ou com a cena
+#      TESTE RAVE no ar, o OBS manda o som para ele (script obs/scripts/rave-raspberry.lua). O atalho
+#      do OBS procura o Pi de novo a cada vez que abre e corrige o IP se a rede mudou.
 # A chave do YouTube NÃO é tocada: cole no OBS (Configurações > Transmissão).
 set -euo pipefail
 
@@ -113,8 +114,17 @@ if [ "$MESA" = default ]; then ok "mesa de som: a entrada de áudio padrão do s
 # Raspberry Pi da Rave (pasta raspberry/ do repositório). Ele fica em outra rede e não alcança o
 # central: é o OBS que empurra o som (obs/scripts/rave-raspberry.lua, RTMP para <Pi>:1935, chave "rave").
 perguntar_rave() {
-	local r v ip="${RAVE:-${ROBOCODE_RAVE:-192.168.0.8}}" perguntar=1
+	local r v ip="${RAVE:-${ROBOCODE_RAVE:-192.168.0.8}}" perguntar=1 py achado
 	[ -n "${RAVE}${ROBOCODE_RAVE:-}" ] && perguntar=0
+	py=$(python_casa)
+	if [ "$perguntar" = 1 ] && [ -n "$py" ]; then
+		echo "Procurando o Raspberry Pi da Rave na rede..."
+		if achado=$("$py" -I "$AQUI/achar-rave.py" "$ip"); then
+			ok "Raspberry Pi da Rave achado na rede: $achado"
+			IP_RAVE="$achado"; return
+		fi
+		aviso "não achei o Raspberry Pi da Rave agora (desligado, ou com a Rave fechada). Tudo bem: o atalho do OBS procura de novo a cada vez que abre."
+	fi
 	while true; do
 		v="$ip"
 		if [ "$perguntar" = 1 ]; then
@@ -135,10 +145,8 @@ perguntar_rave() {
 passo "Raspberry Pi da Rave (imagens que dançam com o som)"
 perguntar_rave
 if [ -z "$IP_RAVE" ]; then ok "sem Rave: o OBS não manda o som para nenhum Raspberry Pi"
-elif timeout 3 bash -c "exec 3<>/dev/tcp/$IP_RAVE/1935" 2>/dev/null; then ok "Raspberry Pi $IP_RAVE respondeu: enquanto o OBS transmite, ele recebe o som"
 else
-	aviso "o Raspberry Pi $IP_RAVE não respondeu agora (desligado, ou em outro endereço). Tudo bem: enquanto"
-	echo "        transmite, o OBS tenta de novo a cada 5 s. Para trocar o IP depois: OBS > Ferramentas > Scripts."
+	ok "enquanto o OBS transmite (ou com a cena TESTE RAVE no ar), o som vai para $IP_RAVE; se o Pi estiver desligado, o OBS tenta de novo a cada 5 s"
 fi
 
 passo "OBS: perfil e coleção '$PERFIL'"
@@ -216,6 +224,16 @@ echo "    aberto, e a câmera geral destampada."
 TUDO_OK=1
 conferir_fontes "$PERFIL" "$COLECAO" "$SENHA" "$(printf '[{"nome":"CAM geral","tipo":"camera","preferir":"%s"},{"nome":"Mesa de som","tipo":"microfone","valor":"%s","so_este":true,"opcional":true},{"nome":"Abertura","tipo":"pagina"}]' \
 	"$(json_texto "$WEBCAM")" "$(json_texto "$MESA")")" || TUDO_OK=0
+if [ -n "$IP_RAVE" ]; then
+	# o conferir_fontes abriu o OBS: o registro dele diz se o script da Rave carregou
+	LOG_OBS=$(ls -t "$CFG"/logs/*.txt 2>/dev/null | head -1 || true)
+	if [ -n "$LOG_OBS" ] && grep -q "Loaded lua script: rave-raspberry.lua" "$LOG_OBS"; then
+		ok "Rave: o OBS carregou o script rave-raspberry.lua"
+	elif [ -n "$LOG_OBS" ]; then
+		printf '    \033[31mXX\033[0m  Rave: o OBS não carregou o script rave-raspberry.lua (veja Ferramentas > Scripts e o registro %s)\n' "$LOG_OBS"
+		TUDO_OK=0
+	fi
+fi
 
 passo "Atalhos"
 ARGS_MTX=""; [ -n "$MTX_YML" ] && ARGS_MTX=" \"$MTX_YML\""
@@ -229,9 +247,17 @@ else
 	cp "$APPS/robocode-mediamtx.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/"
 	ok "'Robocode · MediaMTX' (abre num terminal; também abre sozinho ao entrar no sistema)"
 fi
-atalho robocode-obs-central.desktop "Robocode · OBS central" "Abre o OBS no perfil Robocode e impede o computador de dormir" \
-	"systemd-inhibit --what=idle:sleep \"--why=Transmissão do Robocode\" obs --profile \"$PERFIL\" --collection \"$COLECAO\" --disable-updater"
-ok "'Robocode · OBS central'"
+CMD_OBS="systemd-inhibit --what=idle:sleep \"--why=Transmissão do Robocode\" obs --profile \"$PERFIL\" --collection \"$COLECAO\" --disable-updater"
+PY=$(python_casa)
+if [ -n "$IP_RAVE" ] && [ -n "$PY" ]; then
+	# antes de abrir o OBS, procura o Pi da Rave e corrige o IP dele na coleção se a rede mudou (até ~3 s)
+	PASTA_RC="${XDG_DATA_HOME:-$HOME/.local/share}/robocode"
+	mkdir -p "$PASTA_RC"
+	cp "$AQUI/achar-central.py" "$AQUI/achar-rave.py" "$PASTA_RC/"
+	CMD_OBS="\"$PY\" -I \"$PASTA_RC/achar-rave.py\" --abrir \"$CFG/basic/scenes/$COLECAO.json\" -- $CMD_OBS"
+fi
+atalho robocode-obs-central.desktop "Robocode · OBS central" "Abre o OBS no perfil Robocode e impede o computador de dormir" "$CMD_OBS"
+ok "'Robocode · OBS central'$([ -n "$IP_RAVE" ] && echo " (procura o Raspberry Pi da Rave antes de abrir)")"
 
 IP=$(meu_ip)
 echo

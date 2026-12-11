@@ -28,9 +28,11 @@ systemctl --user enable rave.service >/dev/null
 systemctl --user restart rave.service
 sleep 4
 systemctl --user --no-pager --lines=0 status rave.service | head -3
+echo "Som: o do OBS do central, quando ele manda (transmitindo, ou com a cena TESTE RAVE no ar);"
 if ls /dev/snd/pcmC*D*c >/dev/null 2>&1; then
-	echo "Microfone encontrado: as imagens seguem o som do ambiente."
+	echo "     senão, o do microfone que está ligado."
 else
-	echo "Nenhum microfone: modo demonstração (batida interna). Ligue um microfone USB: ele é usado sozinho em poucos segundos."
+	echo "     senão, as imagens ficam em espera (escuras e lentas). Um microfone USB também serve."
 fi
+echo "Endereço deste Pi: $(hostname -I 2>/dev/null | awk '{print $1}') (o instalador e o atalho do OBS central o acham sozinhos na rede)"
 echo "Parar: systemctl --user stop rave   |   Não abrir sozinho: systemctl --user disable rave && rm ~/.config/autostart/rave.desktop"
