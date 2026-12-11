@@ -133,7 +133,9 @@ que havia antes na pasta `backups-robocode`, dentro da configuração do OBS
   ([`raspberry/README.md`](../../raspberry/README.md)). O `central-linux.sh` faz o
   mesmo (`--rave IP`). A cena **TESTE RAVE** (tutorial, seção 8.4) toca uma
   música de teste e, sem transmitir, manda o som para o Pi: serve para testar à
-  mão a qualquer hora.
+  mão a qualquer hora. A mesma música também toca na cena **CÂMERA GERAL**.
+  **Ela irá para a transmissão pública se estiver ativa durante a transmissão**;
+  silencie ou remova a fonte `Música teste Rave` da cena caso não a queira no ar.
 - Compila e instala o plugin nativo que alterna `RAVE` e `CÂMERA GERAL` a cada
   8–25 segundos na coleção Robocode; é preciso criar a cena de transmissão
   `RAVE` e, no Windows, preparar primeiro o compilador e os SDKs indicados no

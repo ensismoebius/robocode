@@ -1258,11 +1258,14 @@ mão, **sem transmitir**. Clique nela (no modo estúdio, passe-a para o
 programa): ela toca uma música de teste (batida de 128 BPM, com uma pausa e um
 drop) e o script `rave-raspberry.lua` manda o som para o Pi. Em 1 ou 2 segundos
 as imagens do Pi ficam claras e pulsam com a batida; o drop troca a cena.
-Saindo dela, o envio para e o Pi volta à espera (escuro e lento).
-1. Mídia `Música teste Rave` (`sons/teste-rave.ogg`, em loop; só toca com a cena no ar)
+A mesma fonte de música também está na cena **CÂMERA GERAL**, onde o envio ao Pi
+continua quando habilitado. Em outras cenas, sem transmissão, o envio para.
+1. Mídia `Música teste Rave` (`sons/teste-rave.ogg`, em loop; também toca em CÂMERA GERAL)
 2. Navegador `Tela teste Rave` (`intervalo.html` com "TESTE DA RAVE · FORA DO AR")
 
-**Não use esta cena transmitindo:** a música iria para o ar. Transmitindo, o
+**A música também vai ao ar em CÂMERA GERAL durante a transmissão.** Para evitar
+isso, silencie ou remova a fonte dessa cena. Não use TESTE RAVE transmitindo:
+a música iria para o ar. Transmitindo, o
 Pi já recebe o som da transmissão. Se nada acontecer: confira em
 **Ferramentas → Scripts → `rave-raspberry.lua`** o IP do Pi e o log (deve
 aparecer "Rave: mandando o som para … (teste: cena TESTE RAVE)").

@@ -5,8 +5,8 @@ de intervalo com o aviso de teste. Com ela no programa, sem transmitir, o script
 obs/scripts/rave-raspberry.lua manda o som para o Pi.
 
 Pode rodar de novo: troca a cena antiga pela nova. Uso:
-    python3 cena_teste_rave.py COLECAO.json                  # modelos: __OBS_URL__ e __OBS_DIR__
-    python3 cena_teste_rave.py COLECAO.json --pasta ~/obs    # coleção de verdade (pasta com overlays/ e sons/)
+    ~/.venv/bin/python cena_teste_rave.py COLECAO.json                  # modelos: __OBS_URL__ e __OBS_DIR__
+    ~/.venv/bin/python cena_teste_rave.py COLECAO.json --pasta ~/obs    # coleção de verdade (pasta com overlays/ e sons/)
 """
 import argparse, copy, json, uuid
 from pathlib import Path
@@ -36,6 +36,7 @@ def main():
 
     arq = Path(a.colecao)
     d = json.loads(arq.read_text(encoding="utf-8"))
+    musica_anterior = next((s for s in d["sources"] if s["name"] == MUSICA), {})
     d["sources"] = [s for s in d["sources"] if s["name"] not in (CENA, MUSICA, TELA)]
     d["scene_order"] = [c for c in d["scene_order"] if c["name"] != CENA]
     n = {s["name"]: s for s in d["sources"]}
@@ -46,9 +47,9 @@ def main():
     tela["settings"]["url"] = url + "/overlays/intervalo.html?" + "&".join(
         f"{k}={quote_plus(v)}" for k, v in TEXTOS.items())
 
-    # música: só toca com a cena no ar (fecha fora dela) e recomeça a cada vez
+    # Preserva o UUID porque outras cenas podem usar a mesma fonte.
     musica = copy.deepcopy(n["Música intervalo"])
-    musica.update(name=MUSICA, uuid=str(uuid.uuid4()), hotkeys={}, filters=[], muted=False, volume=1.0,
+    musica.update(name=MUSICA, uuid=musica_anterior.get("uuid") or str(uuid.uuid4()), hotkeys={}, filters=[], muted=False, volume=1.0,
                   monitoring_type=0)
     musica["settings"] = {"is_local_file": True, "local_file": dir_ + "/sons/teste-rave.ogg", "looping": True,
                           "restart_on_activate": True, "close_when_inactive": True, "hw_decode": False}

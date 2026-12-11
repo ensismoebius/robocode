@@ -2,6 +2,7 @@
 set -euo pipefail
 
 OBS_DIR=$(cd "$(dirname "$0")/../../.." && pwd)
+PYTHON="$HOME/.venv/bin/python"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin" "$tmp/home" "$tmp/config/obs-studio/basic/profiles/Robocode"
@@ -52,3 +53,18 @@ if grep -Eq '"hw_decode": *(true|"__HW_DECODE__")' "$colecao"; then
 	echo "hardware decoding enabled in the generated collection" >&2
 	exit 1
 fi
+"$PYTHON" - "$colecao" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as file:
+    collection = json.load(file)
+sources = {source["name"]: source for source in collection["sources"]}
+music = sources["Música teste Rave"]
+for name in ("TESTE RAVE", "CÂMERA GERAL"):
+    items = sources[name]["settings"]["items"]
+    matching = [item for item in items if item["name"] == music["name"]]
+    assert len(matching) == 1 and matching[0]["source_uuid"] == music["uuid"]
+    assert matching[0]["visible"]
+assert not music["muted"] and music["mixers"] & 1
+PY
