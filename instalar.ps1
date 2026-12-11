@@ -1,4 +1,4 @@
-﻿# Instalador da transmissão do Campeonato de Robocode (Windows), com menu.
+# Instalador da transmissão do Campeonato de Robocode (Windows), com menu.
 #
 # Um comando só, no PowerShell (sem baixar nada antes):
 #   irm https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.ps1 | iex
