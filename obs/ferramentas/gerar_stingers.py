@@ -127,6 +127,15 @@ def nota(saida, inicio, dur, freq, amp, duty=0.25, vibrato=0.0):
     saida[i0:i0 + n] += onda[:, None]
 
 
+def nota_suave(saida, inicio, dur, freq, amp):
+    """Nota de onda triangular (o canal macio dos consoles 8-bit), com ataque e soltura sem estalo."""
+    i0, n = int(inicio * SR), int(dur * SR)
+    n = min(n, saida.shape[0] - i0)
+    fase = np.cumsum(np.full(n, freq) / SR)
+    onda = 4 * np.abs((fase % 1) - 0.5) - 1
+    saida[i0:i0 + n] += (onda * envelope(n, ataque=0.006, soltura=0.03) * amp)[:, None]
+
+
 def sopro(saida, inicio, dur, f0, f1, amp, rng):
     """Whoosh: ruído com filtro que abre (f0 < f1) ou fecha (f0 > f1)."""
     i0, n = int(inicio * SR), int(dur * SR)
@@ -138,8 +147,8 @@ def sopro(saida, inicio, dur, f0, f1, amp, rng):
         saida[i0:i0 + n, canal] += r / (np.abs(r).max() + 1e-9) * forma * amp
 
 
-def salvar_wav(caminho, saida):
-    saida = saida / (np.abs(saida).max() + 1e-9) * 0.7
+def salvar_wav(caminho, saida, pico=0.7):
+    saida = saida / (np.abs(saida).max() + 1e-9) * pico
     dados = (np.clip(saida, -1, 1) * 32767).astype("<i2")
     with wave.open(str(caminho), "wb") as wf:
         wf.setnchannels(2)
@@ -150,12 +159,12 @@ def salvar_wav(caminho, saida):
 
 # ---------------------------------------------------------------- codificação
 
-def codificar(nome, quadros, total, audio, previa, indices_previa):
+def codificar(nome, quadros, total, audio, previa, indices_previa, pico=0.7):
     SAIDA.mkdir(parents=True, exist_ok=True)
     destino = SAIDA / f"{nome}.webm"
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / "som.wav"
-        salvar_wav(wav, audio)
+        salvar_wav(wav, audio, pico)
         cmd = [
             "ffmpeg", "-y", "-loglevel", "error",
             "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
@@ -413,13 +422,19 @@ def quadros_pixel():
         yield q
 
 
+# Mais baixo que o stinger VS: ele toca a cada troca de cena e não pode cansar
+PX_PICO = 0.23
+
+
 def audio_pixel():
+    """Escala que sobe quando os pixels cobrem a tela e desce quando somem. Onda triangular, uma oitava abaixo
+    e mais baixa que a versão antiga (pulso fino de 523 a 1318 Hz), que irritava."""
     saida = np.zeros((int(PX_TOTAL / FPS * SR), 2))
-    escala = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51]
+    escala = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25]
     for k, f in enumerate(escala):
-        nota(saida, 0.02 + k * 0.035, 0.04, f, 0.16, duty=0.125)
+        nota_suave(saida, 0.02 + k * 0.035, 0.05, f, 0.16)
     for k, f in enumerate(reversed(escala)):
-        nota(saida, 0.52 + k * 0.035, 0.04, f, 0.12, duty=0.125)
+        nota_suave(saida, 0.52 + k * 0.035, 0.05, f, 0.12)
     return saida
 
 
@@ -436,7 +451,7 @@ def main():
               args.previa, {0, 8, 14, VS_IMPACTO, 20, 26, 33, 45, 48, 51, 58, 66})
     print(f"  OBS: ponto de transição = {VS_PONTO_DE_TRANSICAO_MS} ms")
     codificar("stinger_pixel", quadros_pixel(), PX_TOTAL, audio_pixel(),
-              args.previa, {2, 6, 10, 14, 18, 22, 27, 33, 37, 41, 45, 50})
+              args.previa, {2, 6, 10, 14, 18, 22, 27, 33, 37, 41, 45, 50}, PX_PICO)
     print(f"  OBS: ponto de transição = {PX_PONTO_DE_TRANSICAO_MS} ms")
 
 
