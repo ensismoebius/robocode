@@ -1047,7 +1047,7 @@ Em todas:
 | Arquivo local | **desmarcado** |
 | Buffering de rede | **0 MB** |
 | Opções do FFmpeg | `rtsp_transport=tcp` (seção 3.5) |
-| Atraso de reconexão | 5 s (1 s fazia o OBS tentar sem parar nas câmeras desligadas) |
+| Atraso de reconexão | 1 s nas câmeras que vêm de computadores (batalha, coment1, coment2): com 5 s, a imagem e o som chegavam em câmera lenta. 5 s nos celulares (1 s fazia o OBS tentar sem parar nos celulares desligados) |
 | Usar decodificação de hardware quando disponível | marcado (o instalador desmarca sozinho se não achar placa de vídeo) |
 | Fechar arquivo quando não estiver ativo | `CAM plateia` e `CAM cel2`: **marcado no modo econômico** (o instalador escolhe: notebook com 4 núcleos ou 8 GB de RAM ou menos), desmarcado no modo completo. Fechadas, não decodificam nem ficam tentando reconectar. Nas outras câmeras, sempre desmarcado: elas também entregam o áudio em todas as cenas |
 | Não mostrar nada quando terminar a reprodução | **marcado** |

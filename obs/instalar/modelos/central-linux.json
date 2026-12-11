@@ -140,7 +140,7 @@
                 "is_local_file": false,
                 "clear_on_media_end": true,
                 "restart_on_activate": false,
-                "reconnect_delay_sec": 5,
+                "reconnect_delay_sec": 1,
                 "buffering_mb": 0,
                 "ffmpeg_options": "rtsp_transport=tcp"
             },
@@ -186,7 +186,7 @@
                 "is_local_file": false,
                 "clear_on_media_end": true,
                 "restart_on_activate": false,
-                "reconnect_delay_sec": 5,
+                "reconnect_delay_sec": 1,
                 "buffering_mb": 0,
                 "ffmpeg_options": "rtsp_transport=tcp"
             },
@@ -314,7 +314,7 @@
                 "is_local_file": false,
                 "clear_on_media_end": true,
                 "restart_on_activate": false,
-                "reconnect_delay_sec": 5,
+                "reconnect_delay_sec": 1,
                 "buffering_mb": 0,
                 "ffmpeg_options": "rtsp_transport=tcp"
             },

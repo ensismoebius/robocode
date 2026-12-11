@@ -127,9 +127,11 @@ def central():
     for s in d["sources"]:
         if s["id"] == "ffmpeg_source" and str(s["settings"].get("input", "")).startswith("rtsp://"):
             s["settings"]["ffmpeg_options"] = "rtsp_transport=tcp"
-            # Slow reconnect: offline phones were retried every second. The install scripts fill the
-            # placeholders below from the machine's CPU/RAM/GPU (modo econômico vs completo).
-            s["settings"]["reconnect_delay_sec"] = 5
+            # Reconnect: phones every 5 s (offline phones were retried every second). The computers
+            # (OBS sending SRT) every 1 s: with 5 s, their image and sound came in slow motion.
+            # The install scripts fill the placeholders below from the machine's CPU/RAM/GPU
+            # (modo econômico vs completo).
+            s["settings"]["reconnect_delay_sec"] = 1 if s["name"] in ("CAM batalha", "CAM coment1", "CAM coment2") else 5
             s["settings"]["hw_decode"] = "__HW_DECODE__"
             s["settings"]["close_when_inactive"] = "__FECHAR_RARAS__" if s["name"] in ("CAM plateia", "CAM cel2") else False
 
