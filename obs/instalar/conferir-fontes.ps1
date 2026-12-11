@@ -431,7 +431,7 @@ function CF-Pagina($f) {
   se não deu para conversar com o OBS.
 #>
 function Conferir-Fontes {
-    param([string]$Exe, [string]$Perfil, [string]$Colecao, [string]$Cfg, [string]$Senha = "", [object[]]$Fontes)
+    param([string]$Exe, [string]$Perfil, [string]$Colecao, [string]$Cfg, [string]$Senha = "", [object[]]$Fontes, [switch]$SemAceleracaoNavegador)
 
     $arqWs = Join-Path $Cfg "plugin_config\obs-websocket\config.json"
     $wsAntes = $null
@@ -475,14 +475,14 @@ function Conferir-Fontes {
             [void](Fechar-OBS)
             $telaFalhou = @($Fontes | Where-Object { $_.Tipo -eq "tela" -and -not $resultados[$_.Nome].Ok }).Count -gt 0
             $paginaFalhou = @($Fontes | Where-Object { $_.Tipo -eq "pagina" -and -not $resultados[$_.Nome].Ok }).Count -gt 0
-            if ($rodada -eq 1 -and ($telaFalhou -or $paginaFalhou)) {
+            if ($rodada -eq 1 -and ($telaFalhou -or ($paginaFalhou -and -not $SemAceleracaoNavegador))) {
                 if ($telaFalhou) {
                     # Notebook com duas placas de vídeo: o OBS na placa integrada enxerga a tela
                     Write-Host "    a tela ficou preta: tentando de novo com o OBS na placa de vídeo integrada..."
                     $placaAntes = Definir-PlacaDoOBS $Exe "GpuPreference=1;"
                     $mudouPlaca = $true
                 }
-                if ($paginaFalhou) {
+                if ($paginaFalhou -and -not $SemAceleracaoNavegador) {
                     # Driver de vídeo que não se dá com o navegador do OBS: sem aceleração, as páginas aparecem
                     Write-Host "    a página ficou preta: tentando de novo com a aceleração do navegador do OBS desligada..."
                     Definir-Ini $globalIni "General" "BrowserHWAccel" "false"

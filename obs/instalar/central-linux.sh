@@ -42,6 +42,7 @@ done
 AQUI=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=comum-linux.sh
 . "$AQUI/comum-linux.sh"
+. "$AQUI/plugin-rave-linux.sh"
 ORIGEM=$(dirname "$AQUI")          # a pasta "obs"
 DESTINO="$HOME/obs"
 PERFIL="Robocode"
@@ -106,6 +107,9 @@ else
 	ok "já está em $DESTINO"
 fi
 
+passo "Compilando e instalando o plugin da Rave"
+instalar_plugin_rave
+
 passo "Webcam (câmera geral) e mesa de som"
 [ -n "$WEBCAM" ] || WEBCAM=$(achar_webcam)
 if [ -n "$WEBCAM" ]; then ok "webcam provável: $WEBCAM (será testada no OBS)"; else aviso "nenhuma webcam à vista; o OBS vai procurar mesmo assim."; fi
@@ -150,7 +154,9 @@ else
 fi
 
 passo "OBS: perfil e coleção '$PERFIL'"
-detectar_codificador
+CODIFICADOR="x264"
+DISPOSITIVO=""
+ok "codificador: software (x264)"
 DIR_PERFIL="$CFG/basic/profiles/$PERFIL"
 guardar_copia "$PERFIL" "$COLECAO"
 mkdir -p "$DIR_PERFIL"
@@ -190,24 +196,27 @@ fi
 
 URL_OBS="file://${DESTINO// /%20}"
 detectar_maquina
+HW_DECODE=false
 preencher_modelo "$AQUI/modelos/central-linux.json" "$CFG/basic/scenes/$COLECAO.json" \
 	__OBS_URL__ "$URL_OBS" __OBS_DIR__ "$DESTINO" __WEBCAM__ "$WEBCAM" __MESA__ "$MESA" \
 	'"__HW_DECODE__"' "$HW_DECODE" '"__PRELOAD__"' "$PRELOAD" '"__FECHAR_RARAS__"' "$FECHAR_RARAS"
-SCRIPTS_LISTA="{\"path\": \"$(json_texto "$DESTINO/scripts/alternar-rave.lua")\", \"settings\": {\"ativo\": true, \"cena_rave\": \"RAVE\", \"cena_camera\": \"CÂMERA GERAL\", \"min_seg\": 8, \"max_seg\": 25}}"
+SCRIPTS_LISTA=""
 if [ -n "$IP_RAVE" ]; then
-	SCRIPTS_LISTA="{\"path\": \"$(json_texto "$DESTINO/scripts/rave-raspberry.lua")\", \"settings\": {\"ip\": \"$IP_RAVE\", \"ligado\": true}}, $SCRIPTS_LISTA"
+	SCRIPTS_LISTA="{\"path\": \"$(json_texto "$DESTINO/scripts/rave-raspberry.lua")\", \"settings\": {\"ip\": \"$IP_RAVE\", \"ligado\": true}}"
 fi
 ARQ_COL="$CFG/basic/scenes/$COLECAO.json"
-MODULOS="\"modules\": {\"scripts-tool\": [$SCRIPTS_LISTA]}"
+MODULOS="\"modules\": {\"scripts-tool\": [$SCRIPTS_LISTA], \"robocode-alternar-rave\": {\"ativo\": true, \"cena_rave\": \"RAVE\", \"cena_camera\": \"CÂMERA GERAL\", \"min_seg\": 8, \"max_seg\": 25}}"
 TEXTO_COL=$(<"$ARQ_COL")
 printf '%s\n' "${TEXTO_COL/'"modules": {}'/"$MODULOS"}" > "$ARQ_COL"
 ok "coleção '$COLECAO' com todas as cenas (telas em $URL_OBS)"
+aviso "crie ou configure a cena RAVE na coleção; ela não vem no modelo do central."
 
 definir_ini "$CFG/user.ini" General FirstRun true
 definir_ini "$CFG/user.ini" Basic Profile "$PERFIL"
 definir_ini "$CFG/user.ini" Basic ProfileDir "$PERFIL"
 definir_ini "$CFG/user.ini" Basic SceneCollection "$COLECAO"
 definir_ini "$CFG/user.ini" Basic SceneCollectionFile "$COLECAO.json"
+definir_ini "$CFG/global.ini" General BrowserHWAccel false
 
 # Controle remoto pelo celular (OBS Blade): mantém a senha que já existir; senão, cria uma
 ARQ_WS="$CFG/plugin_config/obs-websocket/config.json"
@@ -224,14 +233,24 @@ passo "Conferindo a câmera geral, a mesa de som e as telas no OBS"
 echo "    O OBS vai abrir sozinho por alguns segundos. Deixe a mesa de som ligada, com algum microfone"
 echo "    aberto, e a câmera geral destampada."
 TUDO_OK=1
+LOG_ANTERIOR=$(ls -t "$CFG"/logs/*.txt 2>/dev/null | head -1 || true)
 conferir_fontes "$PERFIL" "$COLECAO" "$SENHA" "$(printf '[{"nome":"CAM geral","tipo":"camera","preferir":"%s"},{"nome":"Mesa de som","tipo":"microfone","valor":"%s","so_este":true,"opcional":true},{"nome":"Abertura","tipo":"pagina"}]' \
 	"$(json_texto "$WEBCAM")" "$(json_texto "$MESA")")" || TUDO_OK=0
+LOG_OBS=$(ls -t "$CFG"/logs/*.txt 2>/dev/null | head -1 || true)
+if [ -z "$LOG_OBS" ] || [ "$LOG_OBS" = "$LOG_ANTERIOR" ]; then
+	printf '    \033[31mXX\033[0m  Rave: não foi possível confirmar o carregamento do plugin no OBS.\n'
+	TUDO_OK=0
+elif grep -Fq '[robocode-rave] Plugin carregado.' "$LOG_OBS"; then
+	ok "Rave: o OBS carregou o plugin nativo"
+else
+	printf '    \033[31mXX\033[0m  Rave: o OBS não carregou o plugin nativo (veja %s).\n' "$LOG_OBS"
+	TUDO_OK=0
+fi
 if [ -n "$IP_RAVE" ]; then
 	# o conferir_fontes abriu o OBS: o registro dele diz se o script da Rave carregou
-	LOG_OBS=$(ls -t "$CFG"/logs/*.txt 2>/dev/null | head -1 || true)
-	if [ -n "$LOG_OBS" ] && grep -q "Loaded lua script: rave-raspberry.lua" "$LOG_OBS"; then
+	if [ -n "$LOG_OBS" ] && [ "$LOG_OBS" != "$LOG_ANTERIOR" ] && grep -q "Loaded lua script: rave-raspberry.lua" "$LOG_OBS"; then
 		ok "Rave: o OBS carregou o script rave-raspberry.lua"
-	elif [ -n "$LOG_OBS" ]; then
+	elif [ -n "$LOG_OBS" ] && [ "$LOG_OBS" != "$LOG_ANTERIOR" ]; then
 		printf '    \033[31mXX\033[0m  Rave: o OBS não carregou o script rave-raspberry.lua (veja Ferramentas > Scripts e o registro %s)\n' "$LOG_OBS"
 		TUDO_OK=0
 	fi

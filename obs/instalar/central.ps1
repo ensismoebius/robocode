@@ -54,6 +54,7 @@ function Ok([string]$t) { Write-Host "    OK  $t" -ForegroundColor Green }
 function Aviso([string]$t) { Write-Host "    !!  $t" -ForegroundColor Magenta }
 
 . (Join-Path $PSScriptRoot "conferir-fontes.ps1")
+. (Join-Path $PSScriptRoot "plugin-rave-windows.ps1")
 
 function Eh-Admin {
     $p = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -286,6 +287,10 @@ Passo "Fechando o OBS, se estiver aberto"
 $r = Fechar-OBS
 Ok $(if ($r -eq "fechado") { "OBS não estava aberto" } else { "OBS fechado" })
 
+Passo "Compilando e instalando o plugin da Rave"
+$cfg = Join-Path $env:APPDATA "obs-studio"
+Instalar-PluginRave $destino $cfg
+
 Passo "Procurando a webcam (câmera geral) e a mesa de som"
 if (-not $Webcam) {
     $cams = Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue |
@@ -326,26 +331,19 @@ if (Test-Path $arqColecao) {
     Ok "Coleção antiga guardada em $copia"
 }
 
-$gpus = (Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) -join " | "
-$codificador = "x264"
-if ($gpus -match "NVIDIA") { $codificador = "nvenc" }
-elseif ($gpus -match "AMD|Radeon") { $codificador = "amd" }
-elseif ($gpus -match "Intel") { $codificador = "qsv" }
-Ok "Placa de vídeo: $gpus -> codificador '$codificador'"
+Ok "Codificador: software (x264)"
 
-# Ajuste pelo computador: processador, memória e placa de vídeo decidem quanto o OBS carrega ao mesmo
+# Ajuste pelo computador: processador e memória decidem quanto o OBS carrega ao mesmo
 # tempo. Num notebook fraco (4 núcleos ou 8 GB), as câmeras que só aparecem em 2 cenas ficam fechadas
 # enquanto não são usadas e as stingers não são pré-carregadas na memória (queda por falta de memória).
 $nucleos = [int]((Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Measure-Object NumberOfLogicalProcessors -Sum).Sum)
 $ramGb = [math]::Round((Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory / 1GB, 1)
 $fraco = ($nucleos -gt 0 -and $nucleos -le 4) -or ($ramGb -gt 0 -and $ramGb -le 8)
-$decHw = [bool]($gpus -match "NVIDIA|AMD|Radeon|Intel")
-$ajHw = "$decHw".ToLower(); $ajPreload = "$(-not $fraco)".ToLower(); $ajFechar = "$fraco".ToLower()
+$ajHw = "false"; $ajPreload = "$(-not $fraco)".ToLower(); $ajFechar = "$fraco".ToLower()
 $presetX264 = if ($fraco) { "ultrafast" } else { "veryfast" }
 $cpuNome = (Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1).Name
 if ($fraco) { Ok "Computador modesto ($($cpuNome.Trim()), $nucleos threads, $ramGb GB): modo econômico (stingers sem pré-carregar, câmeras da plateia/cel2 fechadas quando fora de cena)" }
 else { Ok "Computador folgado ($nucleos threads, $ramGb GB): modo completo (stingers pré-carregadas, todas as câmeras sempre abertas)" }
-if (-not $decHw) { Aviso "Não achei placa de vídeo com decodificação própria: o OBS vai decodificar as câmeras por software." }
 
 $basic = @"
 [General]
@@ -372,7 +370,7 @@ MaxRetries=999
 DynamicBitrate=true
 
 [SimpleOutput]
-StreamEncoder=$codificador
+StreamEncoder=x264
 VBitrate=$TaxaKbps
 ABitrate=96
 UseAdvanced=false
@@ -402,18 +400,20 @@ $dirObs = $destino.Replace("\", "/")
 function Montar-Colecao([string]$cam, [string]$mesa) {
     $j = $textoModelo.Replace("__OBS_URL__", (Json-Texto $urlObs)).Replace("__OBS_DIR__", (Json-Texto $dirObs))
     $j = $j.Replace('"__HW_DECODE__"', $ajHw).Replace('"__PRELOAD__"', $ajPreload).Replace('"__FECHAR_RARAS__"', $ajFechar)
-    $scriptsLista = '{"path": "' + (Json-Texto "$dirObs/scripts/alternar-rave.lua") + '", "settings": {"ativo": true, "cena_rave": "RAVE", "cena_camera": "CÂMERA GERAL", "min_seg": 8, "max_seg": 25}}'
+    $scriptsLista = ''
     if ($ipRave) {
         $scriptsLista = '{"path": "' + (Json-Texto "$dirObs/scripts/rave-raspberry.lua") +
-            '", "settings": {"ip": "' + $ipRave + '", "ligado": true}}, ' + $scriptsLista
+            '", "settings": {"ip": "' + $ipRave + '", "ligado": true}}'
     }
-    $j = $j.Replace('"modules": {}', '"modules": {"scripts-tool": [' + $scriptsLista + ']}')
+    $j = $j.Replace('"modules": {}', '"modules": {"scripts-tool": [' + $scriptsLista +
+        '], "robocode-alternar-rave": {"ativo": true, "cena_rave": "RAVE", "cena_camera": "C\u00c2MERA GERAL", "min_seg": 8, "max_seg": 25}}')
     Gravar-Texto $arqColecao $j.Replace("__WEBCAM__", (Json-Texto $cam)).Replace("__MESA__", (Json-Texto $mesa))
 }
 # Primeiro palpite ("Nome:" = o OBS procura a webcam pelo nome); a conferência abaixo acerta
 $camGeral = if ($Webcam) { "${Webcam}:" } else { "" }
 Montar-Colecao $camGeral $MesaDeSom
 Ok "Coleção 'Robocode' com todas as cenas (telas em $urlObs)"
+Aviso "Crie ou configure a cena RAVE na coleção; ela não vem no modelo do central."
 
 $userIni = Join-Path $cfg "user.ini"
 Definir-Ini $userIni "General" "FirstRun" "true"
@@ -425,6 +425,7 @@ Definir-Ini $userIni "Basic" "SceneCollectionFile" "$COLECAO.json"
 # Prioridade "Acima do normal": o Windows não tira processador do OBS no meio da transmissão
 # ("Alta" pode piorar o som). Fica no global.ini, que vale para todos os perfis.
 Definir-Ini (Join-Path $cfg "global.ini") "General" "ProcessPriority" "AboveNormal"
+Definir-Ini (Join-Path $cfg "global.ini") "General" "BrowserHWAccel" "false"
 Ok "OBS: prioridade acima do normal; taxa de bits se ajusta se a internet apertar; câmeras lidas por TCP"
 
 # Controle remoto pelo celular (OBS Blade): liga o servidor WebSocket do OBS, que vem desligado.
@@ -451,9 +452,22 @@ $fontes = @(
     @{ Nome = "Mesa de som"; Tipo = "microfone"; Valor = $MesaDeSom; SoEste = $true; Opcional = $true },
     @{ Nome = "Abertura"; Tipo = "pagina" }
 )
-$res = Conferir-Fontes -Exe $OBS_EXE -Perfil $PERFIL -Colecao $COLECAO -Cfg $cfg -Senha $senhaWs -Fontes $fontes
+$logAnterior = Get-ChildItem (Join-Path $cfg "logs\*.txt") -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$res = Conferir-Fontes -Exe $OBS_EXE -Perfil $PERFIL -Colecao $COLECAO -Cfg $cfg -Senha $senhaWs -Fontes $fontes -SemAceleracaoNavegador
 if ($res -and $res["CAM geral"].Valor) { $camGeral = $res["CAM geral"].Valor; Montar-Colecao $camGeral $MesaDeSom }
 $tudoOk = Mostrar-Conferencia $res $fontes
+$logObs = Get-ChildItem (Join-Path $cfg "logs\*.txt") -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $logObs -or ($logAnterior -and $logObs.FullName -eq $logAnterior.FullName)) {
+    Write-Host "    XX  Rave: não foi possível confirmar o carregamento do plugin no OBS." -ForegroundColor Red
+    $tudoOk = $false
+} elseif (Select-String -Path $logObs.FullName -SimpleMatch "[robocode-rave] Plugin carregado." -Quiet) {
+    Ok "Rave: o OBS carregou o plugin nativo"
+} else {
+    Write-Host "    XX  Rave: o OBS não carregou o plugin nativo (veja $($logObs.FullName))." -ForegroundColor Red
+    $tudoOk = $false
+}
 if ($res -and -not $res["Mesa de som"].Ok) {
     Write-Host "    A mesa de som não mandou som: ligue-a, abra um microfone e confira em Configurações > Sistema > Som"
     Write-Host "    que ela é a entrada padrão (ou rode com -MesaDeSom `"nome`")."

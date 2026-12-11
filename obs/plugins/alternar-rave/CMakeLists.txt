@@ -1,0 +1,35 @@
+cmake_minimum_required(VERSION 3.16)
+project(robocode_rave LANGUAGES CXX)
+
+find_package(libobs CONFIG REQUIRED)
+find_package(obs-frontend-api CONFIG REQUIRED)
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+
+add_library(robocode-rave MODULE plugin.cpp alternador.cpp)
+target_compile_features(robocode-rave PRIVATE cxx_std_17)
+target_compile_options(robocode-rave PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
+target_link_libraries(robocode-rave PRIVATE OBS::libobs OBS::obs-frontend-api Qt6::Widgets)
+set_target_properties(robocode-rave PROPERTIES PREFIX "")
+
+install(TARGETS robocode-rave
+    LIBRARY DESTINATION bin/64bit
+    RUNTIME DESTINATION bin/64bit)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(alternador-test tests/alternador-test.cpp alternador.cpp)
+    target_compile_features(alternador-test PRIVATE cxx_std_17)
+    target_compile_options(alternador-test PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
+    target_include_directories(alternador-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(alternador-test PRIVATE Qt6::Core)
+    add_test(NAME alternador COMMAND alternador-test)
+    if(UNIX AND NOT APPLE)
+        add_test(NAME instalador-linux COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/instalador-linux-test.sh)
+        add_test(NAME central-software COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/central-software-test.sh)
+    endif()
+    find_program(POWERSHELL_EXECUTABLE NAMES pwsh powershell)
+    if(POWERSHELL_EXECUTABLE)
+        add_test(NAME instalador-windows COMMAND ${POWERSHELL_EXECUTABLE} -NoProfile -File ${CMAKE_CURRENT_SOURCE_DIR}/tests/instalador-windows-test.ps1)
+        add_test(NAME central-software-windows COMMAND ${POWERSHELL_EXECUTABLE} -NoProfile -File ${CMAKE_CURRENT_SOURCE_DIR}/tests/central-software-test.ps1)
+    endif()
+endif()

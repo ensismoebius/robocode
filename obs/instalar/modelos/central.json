@@ -4835,7 +4835,7 @@
                 "transition_point": 450,
                 "audio_fade_style": 1,
                 "preload": "__PRELOAD__",
-                "hw_decode": true
+                "hw_decode": false
             }
         },
         {
@@ -4847,7 +4847,7 @@
                 "transition_point": 550,
                 "audio_fade_style": 1,
                 "preload": "__PRELOAD__",
-                "hw_decode": true
+                "hw_decode": false
             }
         }
     ],

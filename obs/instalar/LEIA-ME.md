@@ -50,6 +50,7 @@ APKs e chamam o script do papel escolhido):
 | `achar-central.ps1`, `achar-central.py` | Acham o central na rede, como o OBS Blade: mandam o mesmo "olá" SRT do teste do central para o último endereço conhecido e, se ele não responder, para todos os da rede de uma vez (até /22), e ficam com o que responder. Os instaladores os usam para não perguntar o IP; os atalhos **TRANSMITIR** rodam uma cópia (em `%LOCALAPPDATA%\Robocode` ou `~/.local/share/robocode`) a cada vez que abrem, corrigem o endereço no perfil do OBS e só então o abrem |
 | `../ferramentas/cena_teste_rave.py` | Põe a cena TESTE RAVE numa coleção do central (modelos ou coleção de verdade, com `--pasta ~/obs`); pode rodar de novo |
 | `../ferramentas/gerar_modelos.py` | Refaz os modelos a partir da coleção Robocode do computador Linux. Rode de novo depois de mudar alguma cena lá: `~/.venv/bin/python obs/ferramentas/gerar_modelos.py` |
+| `plugin-rave-linux.sh`, `plugin-rave-windows.ps1` | Compilam e instalam o plugin nativo do central. Os requisitos para Windows e `--sem-sistema` estão em [`../plugins/alternar-rave/README.md`](../plugins/alternar-rave/README.md); o antigo script Lua não deve ser usado |
 
 **Apps dos celulares** (sem script: instale o arquivo direto no celular, ou com
 `adb install -r`; por cima da versão antiga, a configuração não se perde):
@@ -133,11 +134,17 @@ que havia antes na pasta `backups-robocode`, dentro da configuração do OBS
   mesmo (`--rave IP`). A cena **TESTE RAVE** (tutorial, seção 8.4) toca uma
   música de teste e, sem transmitir, manda o som para o Pi: serve para testar à
   mão a qualquer hora.
+- Compila e instala o plugin nativo que alterna `RAVE` e `CÂMERA GERAL` a cada
+  8–25 segundos na coleção Robocode; é preciso criar a cena de transmissão
+  `RAVE` e, no Windows, preparar primeiro o compilador e os SDKs indicados no
+  [README do plugin](../plugins/alternar-rave/README.md).
+- Configura codificação x264 e desliga a decodificação por hardware e a
+  aceleração do navegador do OBS. O OBS ainda precisa de recursos gráficos
+  para compor as cenas.
 - Libera câmera e microfone na privacidade do Windows, abre o OBS por alguns
   segundos e **confere** a câmera geral (testa cada webcam até uma mandar
   imagem), a mesa de som (só a escolhida: trocar sozinho por outro microfone
-  seria pior) e a tela da abertura. Se uma tela do campeonato ficar preta,
-  desliga a aceleração do navegador do OBS e testa de novo.
+  seria pior) e a tela da abertura.
 - Liga o **controle remoto do OBS** (WebSocket, porta 4455, com senha; mantém a
   senha se já existir) e libera a porta no Firewall. A mensagem final mostra
   endereço, porta e senha para o app **OBS Blade** (`apps/OBS-Blade.apk`;
