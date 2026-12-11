@@ -73,10 +73,16 @@ precisaria baixar e instalar uma DLL de terceiros
 **TESTE RAVE**. Ela toca `obs/sons/teste-rave.ogg` (batida sintética de
 128 BPM, com uma pausa e um drop), e o script manda o som para o Pi com
 codificadores próprios e leves (640x360, 800 kbps), só enquanto a cena estiver
-no ar. Em 1 ou 2 segundos o Pi sai da espera e pulsa; saindo da cena, volta à
-espera. Transmitindo, vale sempre o som da transmissão. A cena vem nos modelos
+no ar. Em 1 ou 2 segundos o Pi sai da espera e pulsa; ao mudar para uma cena
+que não esteja configurada para envio, volta à espera. Transmitindo, vale sempre
+o som da transmissão. A cena vem nos modelos
 do instalador; para pôr numa coleção que já existe, com o OBS fechado:
 `python3 obs/ferramentas/cena_teste_rave.py ~/.config/obs-studio/basic/scenes/Robocode.json --pasta ~/obs`.
+
+Sem transmissão, o envio também funciona nas cenas `RAVE` e `CÂMERA GERAL`.
+Em **Ferramentas > Scripts > rave-raspberry.lua**, é possível alterar os nomes
+dessas duas cenas ou desativar esse envio. Configure os mesmos nomes no plugin
+de alternância. A cena `TESTE RAVE` continua funcionando independentemente.
 
 Para testar sem o OBS, de qualquer computador da rede do central:
 

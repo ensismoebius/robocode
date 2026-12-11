@@ -25,6 +25,12 @@ if(BUILD_TESTING)
     target_include_directories(alternador-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(alternador-test PRIVATE Qt6::Core)
     add_test(NAME alternador COMMAND alternador-test)
+    find_program(LUA_EXECUTABLE NAMES luajit lua)
+    if(LUA_EXECUTABLE)
+        add_test(NAME rave-raspberry COMMAND ${LUA_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/rave-raspberry-test.lua
+            ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/rave-raspberry.lua)
+    endif()
     if(UNIX AND NOT APPLE)
         add_test(NAME instalador-linux COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/instalador-linux-test.sh)
         add_test(NAME central-software COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/central-software-test.sh)

@@ -11,6 +11,11 @@ Os modelos do central ainda não contêm a cena de transmissão `RAVE` (a cena
 `TESTE RAVE` é apenas para testes e não deve ir ao ar). Crie a cena `RAVE`
 com as fontes desejadas; a alternância só funciona depois disso.
 
+O envio de áudio ao Raspberry Pi é feito pelo script `rave-raspberry.lua`, não
+pelo plugin de alternância. Em **Ferramentas > Scripts**, configure o IP e os
+nomes das cenas usados pelo plugin; sem transmissão, o script envia o áudio
+nessas cenas e em `TESTE RAVE`.
+
 O Linux instala as dependências de compilação pelo gerenciador de pacotes quando
 faltam, exceto com `--sem-sistema`. No Windows, é necessário preparar antes
 CMake, Visual Studio C++ Build Tools, SDK de desenvolvimento do OBS e Qt 6

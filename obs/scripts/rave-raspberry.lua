@@ -9,9 +9,8 @@ O Pi não consegue chamar o central (redes diferentes), então é o central que 
 estiver desligado ou reiniciando, o script tenta de novo a cada 5 s: pode ligar o Pi a qualquer
 hora. A transmissão do YouTube nunca é afetada.
 
-Teste a qualquer hora, sem transmitir: ponha a cena TESTE RAVE no programa. Ela toca uma música
-de teste, e o script manda o som para o Pi com codificadores próprios e leves (640x360), só
-enquanto a cena estiver no ar. Transmitindo, vale sempre a saída da transmissão.
+Sem transmitir, o script também envia o áudio enquanto TESTE RAVE ou uma das duas cenas
+configuráveis estiver no programa. Usa codificadores próprios e leves (640x360).
 
 Configure em Ferramentas > Scripts > rave-raspberry.lua (o instalador do central já deixa pronto).
 ]]
@@ -23,10 +22,13 @@ local CENA_TESTE = "TESTE RAVE"
 
 local ip = ""
 local ligado = true
+local enviar_cenas = true
+local cena_rave, cena_camera = "RAVE", "CÂMERA GERAL"
 local saida, servico, sinais = nil, nil, nil
 local estado = "parado"     -- parado | tentando (conectando) | enviando
 local descartar = false     -- IP mudou ou foi desligado: refazer a saída
-local modo = nil            -- "transmissao" (codificadores do YouTube) | "teste" (cena TESTE RAVE)
+local modo = nil            -- "transmissao" (codificadores do YouTube) | "teste" (sem transmissão)
+local cena_de_envio = ""
 local venc_teste, aenc_teste = nil, nil
 local ultimo_aviso = ""
 
@@ -37,9 +39,17 @@ local function log(t)
     end
 end
 
+local function cena_no_programa()
+    local cena = obs.obs_frontend_get_current_scene()
+    if cena == nil then return "" end
+    local nome = obs.obs_source_get_name(cena)
+    obs.obs_source_release(cena)
+    return nome
+end
+
 local function ao_comecar(_)
     estado = "enviando"
-    log("Rave: mandando o som para " .. ip .. (modo == "teste" and " (teste: cena " .. CENA_TESTE .. ")" or ""))
+    log("Rave: mandando o som para " .. ip .. (modo == "teste" and " (teste: cena " .. cena_de_envio .. ")" or ""))
 end
 local function ao_parar(cd)
     local codigo = obs.calldata_int(cd, "code")
@@ -64,18 +74,12 @@ local function soltar()
     estado = "parado"
 end
 
-local function cena_no_programa()
-    local cena = obs.obs_frontend_get_current_scene()
-    if cena == nil then return "" end
-    local nome = obs.obs_source_get_name(cena)
-    obs.obs_source_release(cena)
-    return nome
-end
-
--- Transmitindo: sempre a saída da transmissão. Sem transmitir: só com a cena de teste no programa.
+-- Transmitindo: sempre a saída da transmissão. Sem transmitir: cena de teste ou cenas selecionadas.
 local function modo_desejado()
     if obs.obs_frontend_streaming_active() then return "transmissao" end
-    if cena_no_programa() == CENA_TESTE then return "teste" end
+    local cena = cena_no_programa()
+    if cena == CENA_TESTE or (enviar_cenas and cena ~= "" and
+        (cena == cena_rave or cena == cena_camera)) then return "teste" end
     return nil
 end
 
@@ -115,6 +119,7 @@ local function iniciar(desejado)
     end
     if venc == nil or aenc == nil then return end
     modo = desejado
+    cena_de_envio = desejado == "teste" and cena_no_programa() or ""
 
     local cfg = obs.obs_data_create()
     obs.obs_data_set_string(cfg, "server", "rtmp://" .. ip .. ":" .. PORTA .. "/live")
@@ -143,7 +148,7 @@ local function vigiar()
             soltar()
         elseif estado == "enviando" and (descartar or desejado ~= modo) then
             obs.obs_output_stop(saida)      -- assíncrono; o sinal "stop" marca "parado" e a próxima volta solta
-            if desejado ~= modo and desejado == nil then log("Rave: parei de mandar o som (sem transmissão nem cena " .. CENA_TESTE .. ")") end
+            if desejado ~= modo and desejado == nil then log("Rave: parei de mandar o som (sem transmissão nem cena selecionada)") end
         end                                 -- "tentando": espera a tentativa acabar
     end
     if saida == nil and desejado ~= nil and ligado and ip ~= "" then iniciar(desejado) end
@@ -159,25 +164,34 @@ end
 function script_description()
     return "<b>Robocode Rave</b><br>Enquanto transmite, manda o som do programa para o Raspberry Pi " ..
         "(rtmp://IP:1935/live, chave rave). Usa os codificadores da transmissão; tenta de novo a cada 5 s " ..
-        "se o Pi estiver desligado. Não afeta o YouTube.<br><b>Teste:</b> sem transmitir, ponha a cena " ..
-        CENA_TESTE .. " no programa: ela toca uma música de teste e o som vai para o Pi."
+        "se o Pi estiver desligado. Não afeta o YouTube.<br>Sem transmitir, envia o som nas cenas " ..
+        "configuradas e em " .. CENA_TESTE .. "."
 end
 
 function script_properties()
     local p = obs.obs_properties_create()
     obs.obs_properties_add_bool(p, "ligado", "Mandar o som para o Raspberry Pi")
     obs.obs_properties_add_text(p, "ip", "IP do Raspberry Pi", obs.OBS_TEXT_DEFAULT)
+    obs.obs_properties_add_bool(p, "enviar_cenas", "Enviar sem transmissão nas cenas selecionadas")
+    obs.obs_properties_add_text(p, "cena_rave", "Cena da Rave", obs.OBS_TEXT_DEFAULT)
+    obs.obs_properties_add_text(p, "cena_camera", "Cena da câmera geral", obs.OBS_TEXT_DEFAULT)
     return p
 end
 
 function script_defaults(s)
     obs.obs_data_set_default_bool(s, "ligado", true)
     obs.obs_data_set_default_string(s, "ip", "192.168.0.8")
+    obs.obs_data_set_default_bool(s, "enviar_cenas", true)
+    obs.obs_data_set_default_string(s, "cena_rave", "RAVE")
+    obs.obs_data_set_default_string(s, "cena_camera", "CÂMERA GERAL")
 end
 
 function script_update(s)
     local novo_ip = string.gsub(obs.obs_data_get_string(s, "ip"), "%s", "")
     local novo_ligado = obs.obs_data_get_bool(s, "ligado")
+    enviar_cenas = obs.obs_data_get_bool(s, "enviar_cenas")
+    cena_rave = obs.obs_data_get_string(s, "cena_rave")
+    cena_camera = obs.obs_data_get_string(s, "cena_camera")
     if novo_ip ~= ip or novo_ligado ~= ligado then
         ip, ligado = novo_ip, novo_ligado
         descartar = true    -- o vigia refaz a saída com o endereço novo
