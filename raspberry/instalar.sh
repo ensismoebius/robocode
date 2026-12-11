@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Instala o Robocode Rave no Raspberry Pi (rode NO Raspberry, dentro desta pasta):
+#   ./instalar.sh
+# Copia rave.py para ~/rave e liga o serviço que abre as imagens sozinho quando o Pi liga.
+set -euo pipefail
+AQUI=$(cd "$(dirname "$0")" && pwd)
+
+falta=()
+python3 -c "import numpy" 2>/dev/null || falta+=(python3-numpy)
+python3 -c "import pygame" 2>/dev/null || falta+=(python3-pygame)
+python3 -c "import OpenGL" 2>/dev/null || falta+=(python3-opengl)
+command -v arecord >/dev/null || falta+=(alsa-utils)
+if [ ${#falta[@]} -gt 0 ]; then
+	echo "Instalando o que falta: ${falta[*]}"
+	sudo apt-get install -y "${falta[@]}"
+fi
+
+mkdir -p "$HOME/rave" "$HOME/.config/systemd/user"
+[ "$AQUI" = "$HOME/rave" ] || cp "$AQUI/rave.py" "$HOME/rave/rave.py"
+cp "$AQUI/rave.service" "$HOME/.config/systemd/user/rave.service"
+systemctl --user daemon-reload
+systemctl --user enable rave.service >/dev/null
+systemctl --user restart rave.service
+sleep 4
+systemctl --user --no-pager --lines=0 status rave.service | head -3
+if ls /dev/snd/pcmC*D*c >/dev/null 2>&1; then
+	echo "Microfone encontrado: as imagens seguem o som do ambiente."
+else
+	echo "Nenhum microfone: modo demonstração (batida interna). Ligue um microfone USB: ele é usado sozinho em poucos segundos."
+fi
+echo "Parar: systemctl --user stop rave   |   Desligar no boot: systemctl --user disable rave"

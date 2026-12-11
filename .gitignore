@@ -24,3 +24,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# credenciais locais (ex.: raspberry/.env)
+.env
