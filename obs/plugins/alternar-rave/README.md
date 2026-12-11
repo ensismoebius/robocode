@@ -17,6 +17,8 @@ CMake, Visual Studio C++ Build Tools, SDK de desenvolvimento do OBS e Qt 6
 compatíveis, com os caminhos dos SDKs em `CMAKE_PREFIX_PATH`. O instalador
 interrompe com uma mensagem se não conseguir compilar; ele não baixa esses
 SDKs. `-SemInstalar` também não instala dependências.
+No Windows, a instalação do plugin em `C:\ProgramData` requer permissão de
+administrador, inclusive com `-SemInstalar`.
 
 ## Linux (OBS instalado no sistema)
 
@@ -35,9 +37,13 @@ cmake --install obs/plugins/alternar-rave/build --prefix "$HOME/.config/obs-stud
 
 Esse caminho é para o OBS instalado no sistema, não para o Flatpak. Não copie um
 binário compilado para outra versão do OBS ou de Qt sem verificar compatibilidade.
-No Windows, o código também pode ser compilado com o SDK e Qt da versão do OBS;
-coloque o DLL resultante na pasta `bin/64bit` de um plugin do OBS. Essa
-compilação não foi validada aqui.
+No Windows, o código também pode ser compilado com o SDK e Qt da versão do OBS.
+Instale o DLL em `%ProgramData%\obs-studio\plugins\robocode-rave\robocode-rave.dll`
+([estrutura atual do OBS](https://obsproject.com/kb/legacy-plugin-developer-info)).
+Em uma instalação portátil, use `plugins\robocode-rave\robocode-rave.dll` na
+raiz do OBS portátil; o instalador do central só configura o OBS instalado em
+Program Files. A compilação no Windows não foi validada aqui. O OBS deve suportar
+o novo layout de plugins.
 
 ## Ativação e migração
 

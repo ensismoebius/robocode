@@ -289,7 +289,7 @@ Ok $(if ($r -eq "fechado") { "OBS não estava aberto" } else { "OBS fechado" })
 
 Passo "Compilando e instalando o plugin da Rave"
 $cfg = Join-Path $env:APPDATA "obs-studio"
-Instalar-PluginRave $destino $cfg
+Instalar-PluginRave $destino $cfg $OBS_EXE
 
 Passo "Procurando a webcam (câmera geral) e a mesa de som"
 if (-not $Webcam) {
