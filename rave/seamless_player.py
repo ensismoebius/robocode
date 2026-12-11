@@ -1,8 +1,8 @@
 #!/home/ensismoebius/.venv/bin/python
 """Seamless YouTube playlist player with real-time GPU visual dissolve and equal-power audio crossfade.
 
-Streams directly from YouTube via yt-dlp + dual libmpv instances rendered into OpenGL FBOs,
-without creating or saving any merged video files.
+Streams from YouTube or plays downloaded videos using dual libmpv instances
+rendered into OpenGL FBOs.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Optional
 
 import glfw
@@ -61,6 +62,8 @@ void main() {
 
 SILENCE_START_RE = re.compile(r"silence_start:\s*([0-9]+(?:\.[0-9]+)?)")
 SILENCE_END_RE = re.compile(r"silence_end:\s*([0-9]+(?:\.[0-9]+)?)")
+VIDEO_EXTENSIONS = {".avi", ".m4v", ".mkv", ".mov", ".mp4", ".mpeg", ".mpg", ".webm"}
+PRELOAD_TIMEOUT = 45.0
 
 
 @dataclass
@@ -121,6 +124,45 @@ def fetch_playlist(playlist_url: str) -> list[PlaylistItem]:
     if not items:
         raise RuntimeError("Playlist is empty or no playable entries were found.")
     return items
+
+
+def fetch_local_playlist(directory: str) -> list[PlaylistItem]:
+    path = Path(directory).expanduser().resolve()
+    if not path.is_dir():
+        raise ValueError(f"Offline video directory does not exist: {path}")
+    files = sorted(
+        (entry for entry in path.iterdir()
+         if entry.is_file()
+         and entry.suffix.lower() in VIDEO_EXTENSIONS
+         and not re.match(r"^\d+-[a-zA-Z0-9_-]+\.f[a-zA-Z0-9_-]+\.[^.]+$", entry.name)),
+        key=lambda entry: entry.name.casefold(),
+    )
+    if not files:
+        raise ValueError(f"No offline videos found in {path}")
+    return [PlaylistItem(i, entry.stem, str(entry)) for i, entry in enumerate(files)]
+
+
+def video_format(max_height: int) -> str:
+    return (
+        f"bestvideo[height<={max_height}][ext=mp4]+bestaudio[ext=m4a]/"
+        f"bestvideo[height<={max_height}]+bestaudio/"
+        f"best[height<={max_height}]/best"
+    )
+
+
+def download_playlist(playlist_url: str, directory: str, max_height: int) -> None:
+    path = Path(directory).expanduser().resolve()
+    path.mkdir(parents=True, exist_ok=True)
+    options = {
+        "format": video_format(max_height),
+        "outtmpl": str(path / "%(playlist_index|0)05d-%(id)s.%(ext)s"),
+        "noplaylist": False,
+        "overwrites": False,
+    }
+    with yt_dlp.YoutubeDL(options) as ydl:
+        if ydl.download([playlist_url]) != 0:
+            raise RuntimeError("One or more videos could not be downloaded.")
+    log.info("Downloads saved to %s", path)
 
 
 def _detect_silence_bounds(
@@ -208,32 +250,41 @@ def resolve_track(
     silence_db: float,
     max_intro_scan: float,
     max_outro_scan: float,
+    offline: bool = False,
 ) -> ResolvedTrack:
-    """Resolve direct stream URLs for a playlist item and optionally detect intro/outro silence."""
-    fmt = (
-        f"bestvideo[height<={max_height}][ext=mp4]+bestaudio[ext=m4a]/"
-        f"bestvideo[height<={max_height}]+bestaudio/"
-        f"best[height<={max_height}]/best"
-    )
-    ydl_opts = {
-        "format": fmt,
-        "quiet": True,
-        "no_warnings": True,
-    }
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(item.webpage_url, download=False)
-
-    if not info:
-        raise RuntimeError(f"Failed to resolve stream URLs for {item.title}")
-
-    duration = float(info.get("duration") or item.duration_hint or 0.0)
-    requested = info.get("requested_formats")
-    if requested and len(requested) >= 2:
-        video_url = requested[0]["url"]
-        audio_url = requested[1]["url"]
-    else:
-        video_url = info.get("url")
+    """Resolve streams or inspect a local file and optionally detect silence."""
+    if offline:
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", item.webpage_url],
+            capture_output=True, text=True, timeout=15, check=True,
+        )
+        duration = float(probe.stdout.strip())
+        video_url = item.webpage_url
         audio_url = None
+    else:
+        ydl_opts = {
+            "format": video_format(max_height),
+            "quiet": True,
+            "no_warnings": True,
+            "socket_timeout": 15,
+            "retries": 2,
+            "extractor_retries": 2,
+        }
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(item.webpage_url, download=False)
+
+        if not info:
+            raise RuntimeError(f"Failed to resolve stream URLs for {item.title}")
+
+        duration = float(info.get("duration") or item.duration_hint or 0.0)
+        requested = info.get("requested_formats")
+        if requested and len(requested) >= 2:
+            video_url = requested[0]["url"]
+            audio_url = requested[1]["url"]
+        else:
+            video_url = info.get("url")
+            audio_url = None
 
     if not video_url:
         raise RuntimeError(f"No stream URL found for {item.title}")
@@ -323,6 +374,11 @@ class PlayerSlot:
         self.needs_render = threading.Event()
         self.track: Optional[ResolvedTrack] = None
         self.eof_reached = False
+        self.loaded = threading.Event()
+        self.failed = threading.Event()
+        self._state_lock = threading.Lock()
+        self._entry_id: Optional[int] = None
+        self._event_entry_id: Optional[int] = None
 
         self.player = mpv.MPV(
             vo="libmpv",
@@ -345,8 +401,41 @@ class PlayerSlot:
 
         @self.player.property_observer("eof-reached")
         def _on_eof(_name, value):
-            if value:
+            with self._state_lock:
+                if value and self._entry_id == self._event_entry_id and self._entry_id is not None:
+                    self.eof_reached = True
+
+        @self.player.event_callback("start-file")
+        def _on_start_file(event):
+            with self._state_lock:
+                self._event_entry_id = event.data.playlist_entry_id
+
+        @self.player.event_callback("file-loaded")
+        def _on_file_loaded(_event):
+            with self._state_lock:
+                if self._entry_id == self._event_entry_id and self._entry_id is not None:
+                    self.loaded.set()
+                    glfw.post_empty_event()
+
+        @self.player.event_callback("end-file")
+        def _on_end_file(event):
+            self._handle_end_file(event.data)
+
+    def _handle_end_file(self, data) -> None:
+        with self._state_lock:
+            if (
+                data.reason == mpv.MpvEventEndFile.ERROR
+                and data.playlist_entry_id == self._entry_id
+                and self._entry_id is not None
+            ):
+                log.warning(
+                    "Playback failed in slot %d: %s",
+                    self.slot_id,
+                    mpv.ErrorCode.human_readable(data.error),
+                )
                 self.eof_reached = True
+                self.failed.set()
+                glfw.post_empty_event()
 
     def _on_mpv_update(self) -> None:
         self.needs_render.set()
@@ -354,7 +443,6 @@ class PlayerSlot:
 
     def load(self, track: ResolvedTrack, paused: bool = True, volume: float = 0.0) -> None:
         self.track = track
-        self.eof_reached = False
         self.player.pause = paused
         self.player.volume = volume
 
@@ -370,7 +458,16 @@ class PlayerSlot:
         else:
             self.player.audio_files = []
 
-        self.player.loadfile(track.video_url, "replace")
+        # Serialize event callbacks until the new playlist entry ID is known.
+        with self._state_lock:
+            self.eof_reached = False
+            self.loaded.clear()
+            self.failed.clear()
+            self._entry_id = None
+            result = self.player.command("loadfile", track.video_url, "replace")
+            if not isinstance(result, dict) or "playlist_entry_id" not in result:
+                raise RuntimeError("libmpv did not return a playlist entry ID")
+            self._entry_id = result["playlist_entry_id"]
 
     def time_pos(self) -> float:
         try:
@@ -409,7 +506,10 @@ class SeamlessPlaylistPlayer:
 
     def __init__(self, args: argparse.Namespace) -> None:
         self.args = args
-        self.items = fetch_playlist(args.playlist_url)
+        self.items = (
+            fetch_local_playlist(args.playlist_url)
+            if args.offline else fetch_playlist(args.playlist_url)
+        )
         if args.shuffle:
             random.shuffle(self.items)
         log.info("Loaded %d playlist item(s).", len(self.items))
@@ -436,6 +536,13 @@ class SeamlessPlaylistPlayer:
         self.transition_start = 0.0
         self.transition_duration = args.crossfade
         self.standby_loaded_cursor: Optional[int] = None
+        self.consecutive_failures = 0
+        self.retry_after = 0.0
+        self.shuffle_cycle_prepared = False
+        self.transition_wait_cursor: Optional[int] = None
+        self.transition_wait_start = 0.0
+        self.preload_cursor: Optional[int] = None
+        self.preload_start = 0.0
 
     def _init_window_and_gl(self) -> None:
         if not glfw.init():
@@ -540,8 +647,9 @@ class SeamlessPlaylistPlayer:
         if nxt < len(self.items):
             return nxt
         if self.args.loop:
-            if self.args.shuffle:
+            if self.args.shuffle and not self.shuffle_cycle_prepared:
                 random.shuffle(self.items)
+                self.shuffle_cycle_prepared = True
             return 0
         return None
 
@@ -556,12 +664,39 @@ class SeamlessPlaylistPlayer:
                 self.args.silence_db,
                 self.args.max_intro_scan,
                 self.args.max_outro_scan,
+                self.args.offline,
             )
         return self.pending_futures[cursor]
 
     def _ensure_standby_preloaded(self) -> None:
+        standby = self.slots[self.standby_idx]
+        if self.standby_loaded_cursor is not None and standby.failed.is_set():
+            failed_cursor = self.standby_loaded_cursor
+            log.warning("Skipping failed preloaded track #%d", failed_cursor + 1)
+            self._skip_failed_track(failed_cursor)
+            self.standby_loaded_cursor = None
+
+        if time.monotonic() < self.retry_after:
+            return
         nxt = self._next_cursor(self.cursor)
-        if nxt is None or self.standby_loaded_cursor == nxt:
+        if nxt is None:
+            return
+        now = time.monotonic()
+        if self.preload_cursor != nxt:
+            self.preload_cursor = nxt
+            self.preload_start = now
+        if self.standby_loaded_cursor == nxt and standby.loaded.is_set():
+            return
+        if now - self.preload_start >= PRELOAD_TIMEOUT:
+            log.warning("Timed out preloading track #%d; skipping it.", nxt + 1)
+            future = self.pending_futures.get(nxt)
+            if future is not None:
+                future.cancel()
+            self._skip_failed_track(nxt)
+            self.standby_loaded_cursor = None
+            self.preload_cursor = None
+            return
+        if self.standby_loaded_cursor == nxt:
             return
         fut = self._schedule_resolve(nxt)
         if fut.done():
@@ -572,29 +707,29 @@ class SeamlessPlaylistPlayer:
                 log.info("Pre-buffered next: '%s'", track.item.title)
             except Exception as exc:
                 log.warning("Skipping unplayable track #%d: %s", nxt + 1, exc)
-                self.pending_futures.pop(nxt, None)
-                self.cursor = nxt  # advance past broken entry
+                self._skip_failed_track(nxt)
+
+    def _skip_failed_track(self, cursor: int) -> None:
+        self.pending_futures.pop(cursor, None)
+        self.cursor = cursor
+        self.consecutive_failures += 1
+        if self.args.loop and self.consecutive_failures >= len(self.items):
+            self.retry_after = time.monotonic() + 5.0
+            self.consecutive_failures = 0
+            log.warning("All tracks failed; retrying in 5 seconds.")
 
     def _start_transition(self) -> bool:
         nxt = self._next_cursor(self.cursor)
         if nxt is None:
             return False
 
-        # If standby hasn't finished resolving yet, wait briefly for its future
         if self.standby_loaded_cursor != nxt:
-            fut = self._schedule_resolve(nxt)
-            try:
-                track = fut.result(timeout=15)
-                self.slots[self.standby_idx].load(track, paused=True, volume=0.0)
-                self.standby_loaded_cursor = nxt
-            except Exception as exc:
-                log.warning("Could not load next track: %s", exc)
-                self.pending_futures.pop(nxt, None)
-                self.cursor = nxt
-                return False
+            return False
 
         active_slot = self.slots[self.active_idx]
         standby_slot = self.slots[self.standby_idx]
+        if standby_slot.failed.is_set() or not standby_slot.loaded.is_set():
+            return False
 
         # Clamp crossfade for very short tracks
         eff_dur = active_slot.duration()
@@ -624,7 +759,6 @@ class SeamlessPlaylistPlayer:
             self._ensure_standby_preloaded()
 
             should_crossfade = self.force_next or active_slot.eof_reached
-            self.force_next = False
 
             if not should_crossfade and active_slot.track:
                 pos = active_slot.time_pos()
@@ -634,10 +768,39 @@ class SeamlessPlaylistPlayer:
 
             if should_crossfade:
                 started = self._start_transition()
+                if started:
+                    self.force_next = False
+                    self.transition_wait_cursor = None
+                else:
+                    nxt = self._next_cursor(self.cursor)
+                    now = time.monotonic()
+                    if nxt is None or now < self.retry_after:
+                        self.transition_wait_cursor = None
+                    elif self.transition_wait_cursor != nxt:
+                        self.transition_wait_cursor = nxt
+                        self.transition_wait_start = now
+                    elif now - self.transition_wait_start >= 15.0:
+                        log.warning("Timed out waiting for track #%d; skipping it.", nxt + 1)
+                        future = self.pending_futures.get(nxt)
+                        if future is not None:
+                            future.cancel()
+                        self._skip_failed_track(nxt)
+                        self.standby_loaded_cursor = None
+                        self.transition_wait_cursor = None
                 if not started and active_slot.eof_reached and self._next_cursor(self.cursor) is None:
                     log.info("Playlist finished.")
                     glfw.set_window_should_close(self.window, True)
+                elif not started and self._next_cursor(self.cursor) is None:
+                    self.force_next = False
         else:
+            if standby_slot.failed.is_set():
+                log.warning("Next track failed during crossfade; keeping the current track.")
+                active_slot.player.volume = float(self.args.volume)
+                standby_slot.player.pause = True
+                standby_slot.player.volume = 0.0
+                self.transitioning = False
+                self.force_next = True
+                return
             elapsed = time.monotonic() - self.transition_start
             progress = min(1.0, elapsed / max(0.01, self.transition_duration))
 
@@ -658,6 +821,9 @@ class SeamlessPlaylistPlayer:
                 self.active_idx, self.standby_idx = self.standby_idx, self.active_idx
                 self.standby_loaded_cursor = None
                 self.transitioning = False
+                self.consecutive_failures = 0
+                self.shuffle_cycle_prepared = False
+                self.preload_cursor = None
 
                 # Immediately start resolving the following track
                 nxt = self._next_cursor(self.cursor)
@@ -740,7 +906,11 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Play a YouTube playlist with imperceptible GPU video dissolve and equal-power audio crossfade."
     )
-    parser.add_argument("playlist_url", help="YouTube playlist URL (or single video URL)")
+    parser.add_argument("playlist_url", help="YouTube URL, or a local directory with --offline")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--offline", action="store_true", help="Play videos from a local directory without YouTube")
+    mode.add_argument("--download", action="store_true", help="Download the URL and exit without playing")
+    parser.add_argument("--download-dir", default="rave-videos", help="Download directory (default: rave-videos)")
     parser.add_argument("--crossfade", type=float, default=4.0, help="Crossfade duration in seconds (default: 4.0)")
     parser.add_argument("--volume", type=int, default=100, help="Base playback volume 0-100 (default: 100)")
     parser.add_argument("--max-height", type=int, default=1080, help="Max video height in pixels (default: 1080)")
@@ -759,6 +929,9 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     try:
+        if args.download:
+            download_playlist(args.playlist_url, args.download_dir, args.max_height)
+            return 0
         app = SeamlessPlaylistPlayer(args)
         app.run()
         return 0
