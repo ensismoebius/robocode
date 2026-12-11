@@ -40,14 +40,18 @@ def dizer(texto):
 class Obs:
     def __init__(self, senha, segundos=60):
         fim = time.time() + segundos
+        print("    esperando o OBS abrir e responder", end="", flush=True)
         while True:
             try:
                 self.s = socket.create_connection(("127.0.0.1", PORTA), timeout=3)
                 break
             except OSError:
                 if time.time() > fim:
+                    print(" sem resposta", flush=True)
                     raise
+                print(".", end="", flush=True)
                 time.sleep(0.8)
+        print(" ok", flush=True)
         chave = base64.b64encode(os.urandom(16)).decode()
         self.s.sendall((f"GET / HTTP/1.1\r\nHost: 127.0.0.1:{PORTA}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                         f"Sec-WebSocket-Key: {chave}\r\nSec-WebSocket-Version: 13\r\n"
@@ -197,14 +201,20 @@ class Obs:
         pct = 100.0 * acesos / max(1, total)
         return 0.5 if pct == 0 and maximo > 3 else pct
 
-    def esperar_imagem(self, fonte, segundos):
+    def esperar_imagem(self, fonte, segundos, contar=False):
+        """contar: mostra na mesma linha quantos segundos ainda faltam (esperas longas não parecem travadas)."""
         melhor = -1
         fim = time.time() + segundos
         while True:
             b = self.brilho(fonte)
             melhor = max(melhor, b)
             if b >= IMAGEM_MINIMA or time.time() > fim:
+                if contar:
+                    print("\r" + " " * 60 + "\r", end="", flush=True)
                 return melhor
+            if contar:
+                print(f"\r      esperando a tela ser compartilhada... faltam {max(0, int(fim - time.time())):3d} s ",
+                      end="", flush=True)
             time.sleep(0.7)
 
     def nivel_de_som(self, fonte, segundos):
@@ -276,7 +286,8 @@ def tela(obs, f, tipo):
     # Wayland: o sistema pergunta qual tela compartilhar. Agora, e não no dia do evento.
     dizer(f"      {ROXO}Na janela do sistema que abriu, escolha a TELA INTEIRA, marque 'lembrar' (se houver){FIM}")
     dizer(f"      {ROXO}e clique em Compartilhar. Espero até 2 minutos.{FIM}")
-    if obs.esperar_imagem(f["nome"], 120) >= IMAGEM_MINIMA:
+    dizer(f"      {ROXO}Não achou a janela? Ela pode ter aberto atrás do terminal ou do OBS: procure na barra de tarefas.{FIM}")
+    if obs.esperar_imagem(f["nome"], 120, contar=True) >= IMAGEM_MINIMA:
         return {"ok": True, "escolha": "tela escolhida na janela do sistema (fica lembrada)"}
     return {"ok": False, "motivo": "nenhuma tela foi compartilhada (a janela do sistema foi fechada ou não apareceu?)"}
 
@@ -380,10 +391,12 @@ def obs_aberto():
 def fechar_obs(processo, segundos=20):
     """Pede ao OBS para fechar (SIGTERM): ele salva a coleção. Só força se ele não fechar."""
     if processo.poll() is None:
+        dizer("    fechando o OBS...")
         processo.send_signal(signal.SIGTERM)
         try:
             processo.wait(timeout=segundos)
         except subprocess.TimeoutExpired:
+            dizer(f"    o OBS não fechou em {segundos} s: fechando à força...")
             processo.kill()
             processo.wait()
             return "forcado"
@@ -449,6 +462,7 @@ def main():
     try:
         a_testar = fontes
         for rodada in (1, 2):
+            dizer("    abrindo o OBS por alguns segundos para testar as fontes" + (" (2ª tentativa)" if rodada == 2 else "") + "...")
             processo = subprocess.Popen(["obs", "--profile", pedido["perfil"], "--collection", pedido["colecao"],
                                          "--disable-updater", "--disable-shutdown-check"],
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)

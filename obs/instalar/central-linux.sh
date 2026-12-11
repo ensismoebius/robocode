@@ -65,12 +65,13 @@ else
 		x86_64) ARQ="linux_amd64" ;; aarch64) ARQ="linux_arm64" ;; armv7l) ARQ="linux_armv7" ;;
 		*) erro "Processador $(uname -m) sem MediaMTX pronto. Instale à mão: github.com/bluenviron/mediamtx" ;;
 	esac
+	echo "    Procurando a versão mais nova do MediaMTX no GitHub..."
 	URL_MTX=$(curl -fsSL -H "User-Agent: robocode-instalador" https://api.github.com/repos/bluenviron/mediamtx/releases/latest |
 		grep -o "\"browser_download_url\": *\"[^\"]*_${ARQ}\.tar\.gz\"" | head -1 | sed 's/.*"\(https[^"]*\)"/\1/')
 	[ -n "$URL_MTX" ] || erro "Não encontrei o MediaMTX para $ARQ na página de versões do GitHub."
 	echo "    Baixando $(basename "$URL_MTX")..."
 	mkdir -p "$MTX_DIR"
-	curl -fsSL "$URL_MTX" | tar -xz -C "$MTX_DIR"
+	curl -fL --progress-bar "$URL_MTX" | tar -xz -C "$MTX_DIR"
 	[ -x "$MTX_DIR/mediamtx" ] || erro "O MediaMTX não foi extraído em $MTX_DIR."
 	MTX_BIN="$MTX_DIR/mediamtx"; MTX_YML="$MTX_DIR/mediamtx.yml"
 	ok "instalado em $MTX_DIR"
@@ -80,11 +81,11 @@ passo "Firewall"
 if [ "$SEM_SISTEMA" = 1 ]; then
 	aviso "pulado (--sem-sistema). Libere à mão 8890/udp (câmeras) e 4455/tcp (OBS Blade), se houver firewall."
 elif command -v ufw >/dev/null 2>&1 && grep -q "Status: active" <<<"$(sudo ufw status 2>/dev/null)"; then
-	sudo ufw allow 8890/udp comment "Robocode - cameras (SRT)" >/dev/null
-	sudo ufw allow 4455/tcp comment "Robocode - OBS controle remoto" >/dev/null
+	sudo ufw allow 8890/udp comment "Robocode - cameras (SRT)"
+	sudo ufw allow 4455/tcp comment "Robocode - OBS controle remoto"
 	ok "ufw: liberados 8890/udp (câmeras) e 4455/tcp (controle remoto)"
 elif command -v firewall-cmd >/dev/null 2>&1 && sudo firewall-cmd --state >/dev/null 2>&1; then
-	sudo firewall-cmd --permanent --add-port=8890/udp --add-port=4455/tcp >/dev/null && sudo firewall-cmd --reload >/dev/null
+	sudo firewall-cmd --permanent --add-port=8890/udp --add-port=4455/tcp && sudo firewall-cmd --reload
 	ok "firewalld: liberados 8890/udp (câmeras) e 4455/tcp (controle remoto)"
 else
 	ok "nenhum firewall ativo: nada a liberar"

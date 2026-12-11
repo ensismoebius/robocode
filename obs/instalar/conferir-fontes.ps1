@@ -26,6 +26,53 @@ $script:cfParcial = New-Object IO.MemoryStream
 $script:cfMedidores = @{}
 
 # ---------------------------------------------------------------------------
+# Andamento: downloads e instalações demoradas mostram que o script não travou
+# ---------------------------------------------------------------------------
+
+function Texto-Baixado([long]$veio, [long]$total, [double]$segundos) {
+    $mb = $veio / 1MB
+    $vel = if ($segundos -gt 0) { $mb / $segundos } else { 0 }
+    if ($total -gt 0) { return ("{0,6:N1} de {1:N1} MB ({2,3}%)  {3:N1} MB/s   " -f $mb, ($total / 1MB), [int](100 * $veio / $total), $vel) }
+    return ("{0,6:N1} MB  {1:N1} MB/s   " -f $mb, $vel)
+}
+
+# Baixa mostrando quanto já veio. (O Invoke-WebRequest com barra de progresso fica lentíssimo no PowerShell 5.1.)
+function Baixar-Arquivo([string]$url, [string]$arquivo) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $pedido = [Net.HttpWebRequest]::Create($url)
+    $pedido.UserAgent = "robocode-instalador"
+    $resposta = $pedido.GetResponse()
+    $total = $resposta.ContentLength
+    $entrada = $resposta.GetResponseStream()
+    $saida = [IO.File]::Create($arquivo)
+    try {
+        $buf = New-Object byte[] 262144
+        $veio = 0L
+        $relogio = [Diagnostics.Stopwatch]::StartNew()
+        $ultimo = -1000
+        while (($lidos = $entrada.Read($buf, 0, $buf.Length)) -gt 0) {
+            $saida.Write($buf, 0, $lidos)
+            $veio += $lidos
+            if ($relogio.ElapsedMilliseconds - $ultimo -ge 500) {
+                $ultimo = $relogio.ElapsedMilliseconds
+                Write-Host ("`r    " + (Texto-Baixado $veio $total $relogio.Elapsed.TotalSeconds)) -NoNewline
+            }
+        }
+        Write-Host ("`r    " + (Texto-Baixado $veio $total $relogio.Elapsed.TotalSeconds) + "pronto")
+    } finally { $saida.Close(); $entrada.Close(); $resposta.Close() }
+}
+
+# Roda um instalador e, enquanto ele trabalha (sem janela), conta os segundos na tela
+function Esperar-Instalador([string]$exe, [string]$argumentos, [string]$texto) {
+    $p = Start-Process $exe -ArgumentList $argumentos -PassThru
+    $inicio = Get-Date
+    while (-not $p.WaitForExit(1000)) {
+        Write-Host ("`r    {0}... {1:N0} s" -f $texto, ((Get-Date) - $inicio).TotalSeconds) -NoNewline
+    }
+    Write-Host ("`r    {0}: terminou em {1:N0} s   " -f $texto, ((Get-Date) - $inicio).TotalSeconds)
+}
+
+# ---------------------------------------------------------------------------
 # Privacidade e placa de vídeo
 # ---------------------------------------------------------------------------
 
@@ -79,10 +126,12 @@ function Definir-PlacaDoOBS([string]$exe, [string]$valor) {
 function Fechar-OBS([int]$segundos = 20) {
     $ps = @(Get-Process obs64 -ErrorAction SilentlyContinue)
     if ($ps.Count -eq 0) { return "fechado" }
+    Write-Host "    fechando o OBS..."
     foreach ($p in $ps) { try { [void]$p.CloseMainWindow() } catch {} }
     $fim = (Get-Date).AddSeconds($segundos)
     while ((Get-Date) -lt $fim -and @(Get-Process obs64 -ErrorAction SilentlyContinue).Count -gt 0) { Start-Sleep -Milliseconds 500 }
     if (@(Get-Process obs64 -ErrorAction SilentlyContinue).Count -gt 0) {
+        Write-Host "    o OBS não fechou em $segundos s: fechando à força..."
         Get-Process obs64 -ErrorAction SilentlyContinue | Stop-Process -Force
         Start-Sleep -Seconds 2
         return "forcado"
@@ -160,6 +209,7 @@ function CF-Pedir([string]$tipo, $dados = $null, [int]$ms = 10000) {
 function CF-Conectar([string]$senha, [int]$segundos = 60) {
     $fim = (Get-Date).AddSeconds($segundos)
     $script:cfWs = $null
+    Write-Host "    esperando o OBS abrir e responder" -NoNewline
     while ((Get-Date) -lt $fim) {
         $ws = New-Object Net.WebSockets.ClientWebSocket
         try {
@@ -167,9 +217,11 @@ function CF-Conectar([string]$senha, [int]$segundos = 60) {
                 $ws.State -eq [Net.WebSockets.WebSocketState]::Open) { $script:cfWs = $ws; break }
         } catch {}
         $ws.Dispose()
+        Write-Host "." -NoNewline
         Start-Sleep -Milliseconds 800
     }
-    if (-not $script:cfWs) { return $false }
+    if (-not $script:cfWs) { Write-Host " sem resposta"; return $false }
+    Write-Host " ok"
     $script:cfPendente = $null
     $script:cfParcial.SetLength(0)
     $ola = CF-Receber 5000
@@ -398,6 +450,7 @@ function Conferir-Fontes {
     try {
         foreach ($rodada in 1..2) {
             [void](Fechar-OBS)
+            Write-Host "    abrindo o OBS por alguns segundos para testar as fontes$(if ($rodada -eq 2) { ' (2ª tentativa)' })..."
             $argumentos = "--profile `"$Perfil`" --collection `"$Colecao`" --disable-updater --disable-shutdown-check"
             Start-Process $Exe -WorkingDirectory (Split-Path -Parent $Exe) -ArgumentList $argumentos | Out-Null
             if (-not (CF-Conectar $Senha)) {

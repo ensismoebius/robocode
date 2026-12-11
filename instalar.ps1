@@ -106,7 +106,10 @@ function Start-RobocodeInstalador {
                     # Sem a lista (limite da API do GitHub, por exemplo): baixa o pacote inteiro, bem maior
                     Escrever "  Sem a lista de arquivos. Baixando o pacote completo (mais demorado)..."
                     $zip = Join-Path $tmp "pacote.zip"
+                    $ProgressPreference = "Continue"   # pacote grande: mostra a barra de progresso
                     Invoke-WebRequest "https://codeload.github.com/$repo/zip/refs/heads/$ref" -OutFile $zip -UseBasicParsing
+                    $ProgressPreference = "SilentlyContinue"
+                    Escrever "  Extraindo o pacote..."
                     Expand-Archive $zip -DestinationPath (Join-Path $tmp "x") -Force
                     $raiz = Get-ChildItem (Join-Path $tmp "x") -Directory | Select-Object -First 1
                     Move-Item (Join-Path $raiz.FullName "obs") (Join-Path $tmp "obs")

@@ -107,20 +107,21 @@ function Instalar-OBS {
     if (Test-Path $OBS_EXE) { Ok "OBS Studio já instalado"; return }
     $winget = Get-Command winget -ErrorAction SilentlyContinue
     if ($winget) {
-        Write-Host "    Instalando o OBS Studio pelo winget..."
+        Write-Host "    Instalando o OBS Studio pelo winget (o andamento aparece abaixo; pode levar alguns minutos)..."
         & winget install --id OBSProject.OBSStudio -e --silent --accept-package-agreements --accept-source-agreements
         if (Test-Path $OBS_EXE) { Ok "OBS Studio instalado (winget)"; return }
         Aviso "O winget não conseguiu. Vou baixar o instalador direto do site do OBS (GitHub)."
     }
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    Write-Host "    Procurando a versão mais nova do OBS no GitHub..."
     $rel = Invoke-RestMethod "https://api.github.com/repos/obsproject/obs-studio/releases/latest" -Headers @{ "User-Agent" = "robocode-instalador" }
     $ativo = $rel.assets | Where-Object { $_.name -match "^OBS-Studio-.*-Windows-x64-Installer\.exe$" } | Select-Object -First 1
     if (-not $ativo) { throw "Não encontrei o instalador do OBS na página de versões do GitHub." }
     $arq = Join-Path $env:TEMP $ativo.name
     Write-Host "    Baixando $($ativo.name)..."
-    Invoke-WebRequest $ativo.browser_download_url -OutFile $arq -UseBasicParsing
+    Baixar-Arquivo $ativo.browser_download_url $arq
     Write-Host "    Instalando (modo silencioso)..."
-    Start-Process $arq -ArgumentList "/S" -Wait
+    Esperar-Instalador $arq "/S" "Instalando o OBS (sem janela, leva alguns minutos)"
     if (-not (Test-Path $OBS_EXE)) { throw "A instalação do OBS não terminou. Instale à mão em obsproject.com e rode este script de novo." }
     Ok "OBS Studio $($rel.tag_name) instalado"
 }
@@ -181,8 +182,14 @@ if (-not $SemInstalar) {
     } else {
         Passo "Pedindo permissão de administrador para instalar o OBS e ajustar a energia"
         $argsAdmin = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"", "-EtapaAdmin")
-        try { $p = Start-Process powershell -Verb RunAs -ArgumentList $argsAdmin -Wait -PassThru }
+        try { $p = Start-Process powershell -Verb RunAs -ArgumentList $argsAdmin -PassThru; $null = $p.Handle }
         catch { throw "Sem a permissão de administrador não dá para instalar o OBS. Rode de novo e clique em 'Sim'." }
+        Write-Host "    A instalação segue na janela de administrador que abriu. Esta aqui espera ela terminar."
+        $inicio = Get-Date
+        while (-not $p.WaitForExit(1000)) {
+            Write-Host ("`r    esperando a janela de administrador... {0:N0} s" -f ((Get-Date) - $inicio).TotalSeconds) -NoNewline
+        }
+        Write-Host ""
         if ($p.ExitCode -ne 0) { throw "A etapa de administrador falhou (veja a outra janela)." }
         Ok "Etapa de administrador concluída"
     }
