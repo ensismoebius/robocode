@@ -6,14 +6,15 @@ through a USB microphone, finds the beat (spectral flux onsets + tempo
 estimate) and the energy of bass, mids and highs, and drives full-screen GPU shaders with
 MilkDrop-style feedback trails. Scenes change every 32 beats or on a "drop".
 
-Sources, best first: network (while the central is sending), microphone (while one is plugged in),
-demo (an internal 126 BPM beat). It switches by itself as sources come and go.
+Sources, best first: network (while the central is sending), microphone (while one is plugged in).
+With neither, it waits in a calm standby: slow, dim, no beat and no flashes, so nobody takes it for
+music playing. It switches by itself as sources come and go. --demo plays an internal 126 BPM beat.
 
 Safety: full-screen flashes are limited to fewer than 3 per second and are never saturated red
 (WCAG 2.3.1 / ITU-R BT.1702 photosensitivity thresholds). Use --sem-flash to turn them off.
 
 Usage:
-  python3 rave.py                    # full screen: network, else microphone, else demo
+  python3 rave.py                    # full screen: network, else microphone, else standby
   python3 rave.py --sem-rede         # do not listen on the network
   python3 rave.py --janela           # in a window
   python3 rave.py --arquivo m.wav    # plays the analysis from a WAV file (tests, demos)
@@ -165,8 +166,22 @@ class Analisador:
                     self.forca_batida if onset else 0.0, self.intensidade, drop)
 
 
+class Espera:
+    """Standby while no real sound arrives (same interface as Analisador.ler): slow breathing, no beats,
+    no drops (so no flashes), a new scene every 90 s. The renderer also slows and dims the picture."""
+
+    def __init__(self):
+        self.t0 = time.monotonic()
+
+    def ler(self):
+        t = time.monotonic() - self.t0
+        grave = 0.15 + 0.1 * math.sin(t * 0.5)
+        medio = 0.2 + 0.1 * math.sin(t * 0.23)
+        return (grave, medio, 0.05, 60.0, (t * 0.1) % 1.0, int(t * 32 / 90), 0.0, 0.2, False)
+
+
 class Demo:
-    """Internal beat used while there is no microphone (same interface as Analisador.ler)."""
+    """Internal 126 BPM beat for showing the visuals without sound (--demo; same interface as Analisador.ler)."""
 
     def __init__(self):
         self.t0 = time.monotonic()
@@ -382,11 +397,12 @@ FINAL = """
 #version 120
 varying vec2 uv;
 uniform sampler2D cena;
-uniform float beat, flash;
+uniform float beat, flash, brilho;
 void main() {
     vec2 d = (uv - 0.5) * (0.006 * beat);         // chromatic aberration on the beat
     vec3 c = vec3(texture2D(cena, uv + d).r, texture2D(cena, uv).g, texture2D(cena, uv - d).b);
     c *= 1.0 - 0.45 * dot(uv - 0.5, uv - 0.5) * 2.0;   // vignette
+    c *= brilho;                                       // dimmer in standby
     c = mix(c, vec3(0.85, 0.9, 1.0), flash);          // flashes: cool white, never red
     gl_FragColor = vec4(c, 1.0);
 }
@@ -400,7 +416,7 @@ def main():
     ap = argparse.ArgumentParser(description="Imagens psicodélicas que reagem ao som (Raspberry Pi).")
     ap.add_argument("--janela", action="store_true", help="numa janela, em vez de tela cheia")
     ap.add_argument("--arquivo", help="analisa um WAV em vez do microfone")
-    ap.add_argument("--demo", action="store_true", help="batida interna, sem microfone nem rede")
+    ap.add_argument("--demo", action="store_true", help="batida interna de 126 BPM, sem microfone nem rede (para mostrar)")
     ap.add_argument("--sem-rede", action="store_true", help="não espera o som do OBS pela rede")
     ap.add_argument("--escala", type=float, default=1 / 3, help="resolução interna em relação à tela (1/3 = 640x360 em Full HD)")
     ap.add_argument("--sem-flash", action="store_true", help="sem flashes de tela cheia")
@@ -430,7 +446,7 @@ def main():
         p = shaders.compileProgram(shaders.compileShader(VERT, gl.GL_VERTEX_SHADER),
                                    shaders.compileShader(frag, gl.GL_FRAGMENT_SHADER), validate=False)
         return p, {n: gl.glGetUniformLocation(p, n) for n in
-                   ("t", "beat", "bass", "mid", "high", "fase", "hue", "inten", "bpm", "res", "prev", "cena", "flash")}
+                   ("t", "beat", "bass", "mid", "high", "fase", "hue", "inten", "bpm", "res", "prev", "cena", "flash", "brilho")}
 
     progs = {n: programa(COMUM + f) for n, f in CENAS.items()}
     final = programa(FINAL)
@@ -477,8 +493,11 @@ def main():
         entradas.append(("arquivo" if args.arquivo else "microfone", Entrada(Analisador(), args.arquivo)))
         for _, e in entradas:
             e.start()
-    demo = Demo()
+    sem_som = ("demo", Demo()) if args.demo else ("espera", Espera())
     nome_fonte = None
+    t_cena = 0.0            # scene clock: runs slower in standby
+    ritmo = 1.0             # 1 with real sound, 0.35 in standby (eased)
+    brilho = 1.0            # 1 with real sound, 0.45 in standby (eased)
 
     cena = nomes.index(args.cena) if args.cena else 0
     batida_troca = None
@@ -509,19 +528,24 @@ def main():
         dt = min(0.1, agora - anterior)
         anterior = agora
         t = agora - t0
-        som, fonte = next(((n, e.a) for n, e in entradas if e.ativa), ("demo", demo))
+        som, fonte = next(((n, e.a) for n, e in entradas if e.ativa), sem_som)
         if som != nome_fonte:
             print(f"rave: som agora vem de: {som}", flush=True)
             nome_fonte = som
             batida_troca = None     # each source counts beats on its own
         grave, medio, agudo, bpm, fase, batidas, onset, inten, drop = fonte.ler()
+        espera = som == "espera"
+        k = 1 - math.exp(-dt / 1.5)                 # ~1.5 s fade between standby and music
+        ritmo += ((0.35 if espera else 1.0) - ritmo) * k
+        brilho += ((0.45 if espera else 1.0) - brilho) * k
+        t_cena += dt * ritmo
 
         # beat pulse: jumps on an onset, decays in ~0.2 s
         if onset > 0:
             pulso = max(pulso, 0.5 + 0.5 * onset)
             hue += 0.07 + 0.05 * onset
         pulso *= math.exp(-dt / 0.12)
-        hue += dt * (0.02 + 0.05 * medio)
+        hue += dt * ritmo * (0.02 + 0.05 * medio)
 
         # scene changes: every 32 beats, or right away on a drop
         if batida_troca is None:
@@ -534,7 +558,7 @@ def main():
             if drop and flashes and agora - ultimo_flash > FLASH_MIN_INTERVALO:
                 flash, ultimo_flash = 0.7, agora
         # flashes on strong beats only, never faster than FLASH_MIN_INTERVALO
-        if flashes and onset > 0.85 and grave > 0.7 and agora - ultimo_flash > FLASH_MIN_INTERVALO * 2:
+        if flashes and not espera and onset > 0.85 and grave > 0.7 and agora - ultimo_flash > FLASH_MIN_INTERVALO * 2:
             flash, ultimo_flash = 0.35, agora
         flash *= math.exp(-dt / 0.06)
 
@@ -546,7 +570,7 @@ def main():
         gl.glUseProgram(prog)
         gl.glActiveTexture(gl.GL_TEXTURE0)
         gl.glBindTexture(gl.GL_TEXTURE_2D, origem[1])
-        for nome, valor in (("t", t), ("beat", pulso), ("bass", grave), ("mid", medio), ("high", agudo),
+        for nome, valor in (("t", t_cena), ("beat", pulso), ("bass", grave), ("mid", medio), ("high", agudo),
                             ("fase", fase), ("hue", hue % 1.0), ("inten", inten), ("bpm", bpm)):
             if loc[nome] >= 0:
                 gl.glUniform1f(loc[nome], valor)
@@ -565,6 +589,7 @@ def main():
         gl.glUniform1i(loc["cena"], 0)
         gl.glUniform1f(loc["beat"], pulso)
         gl.glUniform1f(loc["flash"], flash)
+        gl.glUniform1f(loc["brilho"], brilho)
         desenhar(prog, loc)
         alvos.reverse()
 

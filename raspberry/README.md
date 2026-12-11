@@ -19,11 +19,16 @@ aparece ou some:
 1. **Rede**: o som que o OBS do computador central manda enquanto transmite
    (seção [Som pelo OBS do central](#som-pelo-obs-do-central)).
 2. **Microfone USB**, se houver um ligado.
-3. **Demonstração**: uma batida interna de 126 BPM.
+3. **Espera**: sem som de verdade, as imagens ficam lentas e escuras (menos da
+   metade do brilho), sem pulsar e sem flashes, e mudam de cena a cada 90 s.
+   Assim ninguém pensa que há música tocando. Quando o som chega, elas voltam
+   ao brilho e à batida em cerca de 1,5 s.
 
 **O Raspberry não tem microfone ligado agora.** No USB só aparecem o teclado e o
 mouse, e o Pi 3 não tem entrada de microfone própria (o conector de 3,5 mm é
-só saída). Sem o central transmitindo e sem microfone, ele roda a demonstração.
+só saída). Sem o central transmitindo e sem microfone, ele fica em espera.
+Para mostrar as imagens dançando sem som nenhum, use `--demo` (batida interna
+de 126 BPM).
 
 Serve qualquer microfone USB ou placa de som USB com entrada de microfone. Para
 uma festa, um microfone de lapela USB ou de mesa simples já capta bem o grave e a
@@ -38,7 +43,7 @@ central alcança o Pi. Por isso é o **OBS do central que empurra** o som:
 flowchart LR
     OBS["OBS do central<br>transmitindo"] -->|"RTMP, mesmo codificador"| YT["YouTube"]
     OBS -->|"script rave-raspberry.lua<br>rtmp://Pi:1935/live, chave rave"| PI["Raspberry Pi<br>ffmpeg só com o áudio"]
-    PI --> R["rave.py<br>prioridade: rede > microfone > demo"]
+    PI --> R["rave.py<br>prioridade: rede > microfone > espera"]
 ```
 
 - No Pi, o `rave.py` deixa um `ffmpeg` esperando na porta **1935** (RTMP). Ele
@@ -166,11 +171,11 @@ ssh ensismoebius@192.168.0.8 'cd ~/rave && ./instalar.sh'
 | Parar | `systemctl --user stop rave` (ou **Esc** no teclado do Pi) |
 | Ligar de novo | `systemctl --user start rave` |
 | Não abrir sozinho | `systemctl --user disable rave && rm ~/.config/autostart/rave.desktop` |
-| Ver o que está acontecendo | `systemctl --user status rave -n 20` (a cada minuto: quadros por segundo, BPM, cena e de onde vem o som: `rede`, `microfone` ou `demo`) |
+| Ver o que está acontecendo | `systemctl --user status rave -n 20` (a cada minuto: quadros por segundo, BPM, cena e de onde vem o som: `rede`, `microfone` ou `espera`) |
 | Próxima cena | **Espaço** ou **→** no teclado do Pi |
 | Ligar/desligar os flashes | **F** no teclado do Pi |
 
-Opções do `rave.py`: `--janela`, `--demo`, `--sem-rede` (não espera o som do
+Opções do `rave.py`: `--janela`, `--demo` (batida interna, em vez da espera), `--sem-rede` (não espera o som do
 OBS), `--arquivo musica.wav` (usa um arquivo em vez do microfone), `--cena lasers`, `--sem-flash`, `--escala 0.25`
 (resolução interna menor) e `--foto pasta` (salva imagens de teste e sai).
 
@@ -182,9 +187,10 @@ OBS), `--arquivo musica.wav` (usa um arquivo em vez do microfone), `--cena laser
 | No Raspberry, com som | A mesma música, tocada como arquivo: 128 BPM, troca de cena após 32 batidas (15 s) e no drop (24,8 s), a 45–50 quadros por segundo. |
 | Desempenho no Pi 3 | Em tela cheia, 1920x1080, imagem interna de 640x360: 45 a 54 quadros por segundo, conforme a cena. |
 | Abrir sozinho, em tela cheia | O Pi foi reiniciado duas vezes e as imagens voltaram sozinhas: uma única cópia, cobrindo a tela inteira (1920x1080, sem a barra da área de trabalho; conferido com fotos da tela). O atalho da área de trabalho, com a visualização parada, a abriu; com ela aberta, não abriu outra. |
-| Som pela rede | Daqui (mesma rede do central), um envio RTMP de teste: o som entra em 0,6 s e fica 0,3 s atrás do envio; 128 BPM; volta à demonstração 1 s depois que o envio para. |
+| Som pela rede | Daqui (mesma rede do central), um envio RTMP de teste: o som entra em 0,6 s e fica 0,3 s atrás do envio; 128 BPM; volta à espera 1 s depois que o envio para. |
+| Modo espera | Fotos da tela no Pi: em espera, imagem escura e lenta, sem flashes; com o envio de teste, clara e pulsando; de volta à espera quando o envio para. |
 | Script do OBS | OBS 33.0.3 com o `rave-raspberry.lua`, transmitindo para um servidor de teste: o Pi passou a `rede` com 128 BPM. Com o Pi desligado no início, o script tentou a cada 5 s e conectou quando ele voltou; com o Pi reiniciado no meio, o OBS reconectou sozinho; parar e voltar a transmitir funcionou; a transmissão principal nunca caiu. Parar a transmissão enquanto o Pi não responde leva 0,8 s (sem travar o OBS). |
-| **Não testado** | Um microfone de verdade (o Pi não tem nenhum ligado). Quando ligar um, confira que aparece `microfone` em vez de `demo`. O script no OBS do Windows do central (testado no OBS do Linux; a programação em Lua é a mesma). |
+| **Não testado** | Um microfone de verdade (o Pi não tem nenhum ligado). Quando ligar um, confira que aparece `microfone` em vez de `espera`. O script no OBS do Windows do central (testado no OBS do Linux; a programação em Lua é a mesma). |
 
 ## Arquivos
 
