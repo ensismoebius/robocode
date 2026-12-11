@@ -1,4 +1,4 @@
-# Instalador da transmissão do Campeonato de Robocode (Windows), com menu.
+﻿# Instalador da transmissão do Campeonato de Robocode (Windows), com menu.
 #
 # Um comando só, no PowerShell (sem baixar nada antes):
 #   irm https://raw.githubusercontent.com/ensismoebius/robocode/main/instalar.ps1 | iex
@@ -130,7 +130,36 @@ function Start-RobocodeInstalador {
         } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
     }
 
+    function Desinstalar {
+        Write-Host ""
+        Escrever "  Isso vai remover os arquivos em $destino, atalhos e o perfil/coleção 'Robocode' do OBS." Yellow
+        $resp = Read-Host "  Tem certeza que deseja desinstalar? [s/N]"
+        if ($resp -notmatch "^(s|sim|y|yes)$") {
+            Escrever "  Desinstalação cancelada." DarkGray
+            return
+        }
+        $atalhos = @(
+            [Environment]::GetFolderPath("Desktop"),
+            [Environment]::GetFolderPath("Programs")
+        )
+        foreach ($dir in $atalhos) {
+            if ($dir -and (Test-Path $dir)) {
+                Get-ChildItem -Path $dir -Filter "*Robocode*.lnk" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+            }
+        }
+        $obsCfg = Join-Path $env:APPDATA "obs-studio\basic"
+        if (Test-Path (Join-Path $obsCfg "profiles\Robocode")) { Remove-Item -Recurse -Force (Join-Path $obsCfg "profiles\Robocode") }
+        foreach ($f in @("scenes\Robocode.json", "scenes\Robocode.json.bak")) {
+            $p = Join-Path $obsCfg $f
+            if (Test-Path $p) { Remove-Item -Force $p }
+        }
+        if (Test-Path $destino) { Remove-Item -Recurse -Force $destino }
+        $script:baixado = $false
+        Escrever "  OK  Robocode desinstalado." Green
+    }
+
     function Executar([string]$papel, [string[]]$extras) {
+        if ($papel -eq "desinstalar") { Desinstalar; return }
         if (-not $script:baixado) {
             Write-Host ""
             if (-not (Baixar)) { return }
@@ -162,8 +191,8 @@ function Start-RobocodeInstalador {
                 if ($resto.Count -lt 1 -or $resto[0] -notin @("1", "2")) { Escrever "Use: comentarista 1 ou comentarista 2" Red; return }
                 Executar "comentarista" (@("-Numero", $resto[0]) + @($resto | Select-Object -Skip 1))
             }
-            { $_ -in @("central", "batalhas", "baixar") } { Executar $partes[0] $resto }
-            default { Escrever "Opção desconhecida: $($partes[0]) (use central, comentarista 1, comentarista 2, batalhas ou baixar)" Red }
+            { $_ -in @("central", "batalhas", "baixar", "desinstalar") } { Executar $partes[0] $resto }
+            default { Escrever "Opção desconhecida: $($partes[0]) (use central, comentarista 1, comentarista 2, batalhas, baixar ou desinstalar)" Red }
         }
         return
     }
@@ -174,6 +203,7 @@ function Start-RobocodeInstalador {
         "Notebook da COMENTARISTA 2 · Lívia · robô P2",
         "Computador das BATALHAS · envia a tela do campeonato",
         "Só baixar a pasta obs (telas, tutorial)",
+        "Desinstalar (remover arquivos, atalhos e config do OBS)",
         "Sair"
     )
     while ($true) {
@@ -184,6 +214,7 @@ function Start-RobocodeInstalador {
             2 { Executar "comentarista" @("-Numero", "2") }
             3 { Executar "batalhas" @() }
             4 { Executar "baixar" @() }
+            5 { Executar "desinstalar" @() }
             default { Clear-Host; Escrever "  Até a próxima!"; return }
         }
         Write-Host ""

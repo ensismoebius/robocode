@@ -137,8 +137,43 @@ principal() {
 		return 1
 	}
 
+	desinstalar() {
+		printf '\n  Isso vai remover os arquivos em %s, atalhos, serviços e o perfil/coleção "Robocode" do OBS.\n' "$DESTINO"
+		printf '  Tem certeza que deseja desinstalar? [s/N] '
+		local resp
+		read -r resp || resp=""
+		case "$resp" in
+			s|S|sim|SIM|y|Y|yes|YES) ;;
+			*) printf '  Desinstalação cancelada.\n'; return 0 ;;
+		esac
+
+		if command -v systemctl >/dev/null 2>&1; then
+			systemctl --user disable --now rave.service >/dev/null 2>&1 || true
+			rm -f "$HOME/.config/systemd/user/rave.service"
+			systemctl --user daemon-reload >/dev/null 2>&1 || true
+		fi
+
+		local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+		local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+		rm -f "$cfg_home/autostart/rave.desktop" "$cfg_home/autostart/robocode-mediamtx.desktop"
+		rm -f "$data_home/applications"/robocode*.desktop
+		rm -f "$HOME/Desktop"/robocode*.desktop "$HOME/Área de trabalho"/robocode*.desktop 2>/dev/null || true
+
+		local obs_cfg="$cfg_home/obs-studio/basic"
+		rm -rf "$obs_cfg/profiles/Robocode"
+		rm -f "$obs_cfg/scenes/Robocode.json" "$obs_cfg/scenes/Robocode.json.bak"
+
+		rm -rf "$DESTINO" "$HOME/rave"
+		BAIXADO=0
+		printf '  %sOK%s  Robocode desinstalado.\n' "$VD" "$Z"
+	}
+
 	executar() {
 		local papel="$1"; shift
+		if [ "$papel" = desinstalar ]; then
+			desinstalar
+			return
+		fi
 		if [ "$papel" = raspberry ]; then
 			printf '\n'
 			baixar_rave || { printf '\n  %sNão consegui baixar os arquivos. Confira a internet e tente de novo.%s\n' "$RS" "$Z"; return 1; }
@@ -169,11 +204,11 @@ principal() {
 	if [ $# -gt 0 ]; then
 		local papel="$1"; shift
 		case "$papel" in
-			central|batalhas|baixar|raspberry) executar "$papel" "$@"; return ;;
+			central|batalhas|baixar|raspberry|desinstalar) executar "$papel" "$@"; return ;;
 			comentarista)
 				[ "${1:-}" = 1 ] || [ "${1:-}" = 2 ] || { printf 'Use: comentarista 1 ou comentarista 2\n'; return 1; }
 				executar comentarista "$@"; return ;;
-			*) printf 'Opção desconhecida: %s (use central, comentarista 1, comentarista 2, batalhas, raspberry ou baixar)\n' "$papel"; return 1 ;;
+			*) printf 'Opção desconhecida: %s (use central, comentarista 1, comentarista 2, batalhas, raspberry, baixar ou desinstalar)\n' "$papel"; return 1 ;;
 		esac
 	fi
 
@@ -186,6 +221,7 @@ principal() {
 			"Computador das BATALHAS · envia a tela do campeonato" \
 			"RASPBERRY PI da Rave · imagens que dançam com o som" \
 			"Só baixar a pasta obs (telas, tutorial)" \
+			"Desinstalar (remover arquivos, atalhos e config do OBS)" \
 			"Sair"
 		case "$ESCOLHA" in
 			0) executar central ;;
@@ -194,6 +230,7 @@ principal() {
 			3) executar batalhas ;;
 			4) executar raspberry ;;
 			5) executar baixar ;;
+			6) executar desinstalar ;;
 			*) limpar_tela; printf '  Até a próxima!\n'; return 0 ;;
 		esac
 		pausar
