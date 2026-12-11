@@ -328,59 +328,106 @@ vec3 hsv(vec3 c) {
     return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
 }
 vec2 centro() { return (uv - 0.5) * vec2(res.x / res.y, 1.0); }
-// MilkDrop-style feedback: last frame, zoomed in and turned a little, fading
+// MilkDrop-style feedback: last frame, zoomed, rotated, and subtly warped, with prism drift
 vec3 rastro(float zoom, float giro, float apaga) {
     vec2 q = uv - 0.5;
-    float c = cos(giro), s = sin(giro);
+    float r = length(q);
+    float g = giro + 0.018 * sin(t * 0.7 + r * 6.0) * (0.3 + mid);
+    float c = cos(g), s = sin(g);
     q = mat2(c, -s, s, c) * q * (1.0 - zoom);
+    q += 0.004 * vec2(sin(q.y * 10.0 + t * 1.9), cos(q.x * 10.0 - t * 1.7)) * (0.4 + bass);
     vec3 f = texture2D(prev, q + 0.5).rgb;
-    return mix(f, f.gbr, 0.08) * apaga;     // slow color drift
+    vec3 drift = mix(f.gbr, f.brg, 0.5 + 0.5 * sin(t * 0.4));
+    return mix(f, drift, 0.14) * apaga;
 }
 """
 
 CENAS = {
-    # kaleidoscope tunnel
+    # double-folded kaleidoscope tunnel with moire interference
     "tunel": """
 void main() {
     vec2 p = centro();
     float r = length(p) + 1e-3;
     float a = atan(p.y, p.x);
-    float seg = 6.2831853 / 8.0;
-    a = abs(mod(a + t * 0.1, seg) - seg * 0.5);
-    float z = 0.35 / r + t * (0.3 + bpm / 240.0) + fase * 0.25;
-    float anel = sin(z * 9.0 - beat * 2.5);
-    float raio = sin(a * 22.0 + z * 3.0 + mid * 4.0);
-    float v = smoothstep(0.1, 0.0, abs(anel * raio)) + 0.25 * smoothstep(0.6, 1.0, anel);
-    vec3 c = hsv(vec3(hue + z * 0.08 + a * 0.4, 0.9, v * (0.55 + 0.6 * bass + 0.4 * beat)));
-    c *= smoothstep(0.0, 0.25, r);
-    gl_FragColor = vec4(max(c, rastro(0.02 + 0.03 * bass, 0.01, 0.86)), 1.0);
+    float seg = 6.2831853 / (8.0 + 4.0 * floor(mid * 2.0 + 0.5));
+    a = abs(mod(a + t * 0.15 + 0.25 * sin(r * 5.0 - t), seg) - seg * 0.5);
+    float z = 0.35 / r + t * (0.35 + bpm / 220.0) + fase * 0.3;
+    float anel = sin(z * 10.0 - beat * 3.0 + sin(a * 6.0) * 1.5);
+    float raio = sin(a * 24.0 + z * 3.5 + mid * 5.0);
+    float v = smoothstep(0.12, 0.0, abs(anel * raio)) + 0.3 * smoothstep(0.55, 1.0, anel);
+    vec3 c = hsv(vec3(hue + z * 0.1 + a * 0.5, 0.95, v * (0.6 + 0.65 * bass + 0.45 * beat)));
+    c *= smoothstep(0.0, 0.22, r);
+    gl_FragColor = vec4(max(c, rastro(0.025 + 0.035 * bass, 0.015, 0.89)), 1.0);
 }""",
-    # liquid plasma
+    # domain-warped liquid acid plasma
     "plasma": """
 void main() {
-    vec2 p = centro() * (3.0 - bass);
-    float v = sin(p.x * 1.7 + t) + sin(p.y * 2.1 - t * 1.3)
-            + sin((p.x + p.y) * 1.3 + t * 0.7 + bass * 2.0)
-            + sin(length(p + vec2(sin(t * 0.37), cos(t * 0.29)) * 2.0) * 3.0 - beat * 3.0);
+    vec2 p = centro() * (3.2 - 1.1 * bass);
+    p += 0.45 * vec2(sin(p.y * 2.3 + t * 1.1), cos(p.x * 2.1 - t * 0.9));
+    p += 0.25 * vec2(cos(p.y * 4.1 - t * 1.7 + mid * 2.0), sin(p.x * 3.9 + t * 1.4));
+    float v = sin(p.x * 1.9 + t) + sin(p.y * 2.2 - t * 1.3)
+            + sin((p.x + p.y) * 1.5 + t * 0.8 + bass * 2.5)
+            + sin(length(p + vec2(sin(t * 0.41), cos(t * 0.33)) * 2.2) * 3.2 - beat * 3.5);
     float b = 0.5 + 0.5 * sin(v * 3.14159 + fase * 6.2831);
-    vec3 c = hsv(vec3(hue + v * 0.12, 0.85, b * (0.5 + 0.5 * inten + 0.3 * beat)));
-    gl_FragColor = vec4(max(c, rastro(0.01, -0.02 * (mid - 0.5), 0.8)), 1.0);
+    float b2 = smoothstep(0.75, 1.0, abs(sin(v * 2.0 + t)));
+    vec3 c = hsv(vec3(hue + v * 0.16, 0.92, b * (0.55 + 0.55 * inten + 0.35 * beat) + 0.35 * b2 * high));
+    gl_FragColor = vec4(max(c, rastro(0.014, -0.025 * (mid - 0.5), 0.86)), 1.0);
+}""",
+    # fractal kaleidoscope (sacred geometry / orbit-trap fold)
+    "caleido": """
+void main() {
+    vec2 p = centro() * (1.4 - 0.35 * bass);
+    float a = atan(p.y, p.x);
+    float r = length(p);
+    float seg = 6.2831853 / 10.0;
+    a = abs(mod(a + t * 0.12, seg) - seg * 0.5);
+    vec2 z = vec2(cos(a), sin(a)) * r;
+    vec2 k = vec2(0.72 + 0.18 * sin(t * 0.43), 0.65 + 0.18 * cos(t * 0.37 + mid * 1.5));
+    float trap = 1e9;
+    for (int i = 0; i < 6; i++) {
+        z = abs(z) / clamp(dot(z, z), 0.15, 1.8) - k;
+        trap = min(trap, length(z));
+    }
+    float glow = exp(-trap * (3.5 - 1.5 * beat));
+    vec3 c = hsv(vec3(hue + trap * 0.45 + r * 0.25 + t * 0.04, 0.95, glow * (0.7 + 0.6 * bass + 0.4 * beat)));
+    c += hsv(vec3(hue + 0.5, 0.8, 0.25 * high)) * smoothstep(0.18, 0.0, abs(trap - 0.25));
+    gl_FragColor = vec4(max(c, rastro(0.02 + 0.025 * bass, 0.012, 0.88)), 1.0);
 }""",
     # laser beams from two sources at the bottom, like a stage
     "lasers": """
 float feixes(vec2 d, float n, float giro) {
     float a = atan(d.x, d.y);
-    return pow(abs(cos(a * n + giro)), 80.0) * smoothstep(0.0, 0.15, length(d));
+    return pow(abs(cos(a * n + giro)), 70.0) * smoothstep(0.0, 0.15, length(d));
 }
 void main() {
     vec2 p = centro();
-    float n = 4.0 + floor(mid * 6.0);
-    float l1 = feixes(p - vec2(-0.5, -0.55), n, sin(t * 0.9) * 1.5);
-    float l2 = feixes(p - vec2(0.5, -0.55), n, -sin(t * 0.8) * 1.5);
-    vec3 c = hsv(vec3(hue, 1.0, 1.0)) * l1 + hsv(vec3(hue + 0.5, 1.0, 1.0)) * l2;
-    c *= 0.5 + 1.2 * beat + 0.5 * high;
-    c += hsv(vec3(hue + 0.25, 0.8, 0.06 * bass));     // haze
-    gl_FragColor = vec4(max(c, rastro(0.015, 0.0, 0.75)), 1.0);
+    float n = 4.0 + floor(mid * 7.0);
+    float l1 = feixes(p - vec2(-0.5, -0.55), n, sin(t * 0.95) * 1.6);
+    float l2 = feixes(p - vec2(0.5, -0.55), n, -sin(t * 0.85) * 1.6);
+    float l3 = feixes(p - vec2(0.0, 0.6), n * 0.5, cos(t * 0.6) * 1.2) * (0.4 + 0.6 * high);
+    vec3 c = hsv(vec3(hue, 1.0, 1.0)) * l1
+           + hsv(vec3(hue + 0.45, 1.0, 1.0)) * l2
+           + hsv(vec3(hue + 0.72, 0.9, 1.0)) * l3;
+    c *= 0.55 + 1.25 * beat + 0.55 * high;
+    c += hsv(vec3(hue + 0.25, 0.85, 0.08 * bass));
+    gl_FragColor = vec4(max(c, rastro(0.018, 0.008 * sin(t), 0.82)), 1.0);
+}""",
+    # cymatics standing-wave interference mandala
+    "onda": """
+void main() {
+    vec2 p = centro() * 4.5;
+    float f = 3.5 + 2.0 * bass;
+    float w = 0.0;
+    for (int i = 0; i < 5; i++) {
+        float ang = float(i) * 1.256637 + t * 0.35;
+        vec2 src = vec2(cos(ang), sin(ang)) * (1.3 + 0.5 * sin(t * 0.5 + float(i)));
+        w += sin(length(p - src) * f - t * 3.5 - beat * 2.5);
+    }
+    w /= 5.0;
+    float ridge = smoothstep(0.25, 0.0, abs(w));
+    vec3 c = hsv(vec3(hue + w * 0.35 + length(p) * 0.06, 0.95,
+                      (ridge * 0.9 + 0.35 * (0.5 + 0.5 * w)) * (0.55 + 0.6 * inten + 0.4 * beat)));
+    gl_FragColor = vec4(max(c, rastro(-0.015, 0.015 * (mid - 0.5), 0.86)), 1.0);
 }""",
     # neon grid and striped sun (synthwave)
     "grade": """
@@ -388,31 +435,56 @@ void main() {
     vec2 p = centro();
     vec3 c = vec3(0.0);
     vec2 s = p - vec2(0.0, 0.18);
-    float rs = 0.32 + 0.05 * bass + 0.04 * beat;
-    float k = clamp((0.08 - s.y) / 0.3, 0.0, 1.0);                       // stripes grow toward the horizon
+    float rs = 0.32 + 0.055 * bass + 0.045 * beat;
+    float k = clamp((0.08 - s.y) / 0.3, 0.0, 1.0);
     bool faixa = fract(s.y * 12.0 - t * bpm / 120.0) < 0.5 * k;
     if (length(s) < rs && p.y > -0.05 && !faixa)
-        c = mix(hsv(vec3(hue + 0.83, 0.9, 1.0)), hsv(vec3(hue + 0.08, 0.9, 1.0)), smoothstep(-0.15, 0.5, s.y));
+        c = mix(hsv(vec3(hue + 0.83, 0.95, 1.0)), hsv(vec3(hue + 0.08, 0.95, 1.0)), smoothstep(-0.15, 0.5, s.y));
     if (p.y < -0.05) {
         float z = 0.35 / (-p.y + 0.02);
-        vec2 g = vec2(p.x * z, z + t * bpm / 30.0);
+        vec2 g = vec2(p.x * z + 0.25 * sin(z * 0.4 - t), z + t * bpm / 30.0);
         vec2 l = abs(fract(g) - 0.5);
-        float linha = smoothstep(0.43, 0.49, max(l.x, l.y));
-        c += hsv(vec3(hue + 0.55 + 0.1 * sin(g.y * 0.2), 0.9, 1.0)) * linha * (0.5 + 0.8 * beat) / (1.0 + z * 0.15);
+        float linha = smoothstep(0.42, 0.49, max(l.x, l.y));
+        c += hsv(vec3(hue + 0.55 + 0.15 * sin(g.y * 0.25), 0.95, 1.0)) * linha * (0.55 + 0.85 * beat) / (1.0 + z * 0.14);
     }
-    gl_FragColor = vec4(max(c, rastro(0.004, 0.0, 0.6)), 1.0);
+    gl_FragColor = vec4(max(c, rastro(0.008, 0.0, 0.72)), 1.0);
 }""",
-    # hypnotic spiral
+    # dual counter-rotating hypnotic spiral
     "espiral": """
 void main() {
     vec2 p = centro();
     float r = length(p) + 1e-3;
     float a = atan(p.y, p.x);
-    float s = sin(a * 5.0 + log(r) * 9.0 - t * 3.0 - beat * 2.0);
-    float v = smoothstep(0.0, 0.25, s) * (0.4 + 0.8 * bass);
-    vec3 c = hsv(vec3(hue - log(r) * 0.25 + t * 0.05, 0.95, v));
-    c += hsv(vec3(hue + 0.5, 0.6, 1.0)) * high * 0.4 * smoothstep(0.08, 0.0, abs(r - 0.3 - 0.2 * fase));
-    gl_FragColor = vec4(max(c, rastro(-0.02 - 0.02 * bass, 0.03, 0.85)), 1.0);
+    float s1 = sin(a * 5.0 + log(r) * 10.0 - t * 3.2 - beat * 2.2);
+    float s2 = sin(a * 3.0 - log(r) * 7.0 + t * 2.1 + mid * 3.0);
+    float v = smoothstep(0.0, 0.28, s1 * 0.65 + s2 * 0.35) * (0.45 + 0.85 * bass);
+    vec3 c = hsv(vec3(hue - log(r) * 0.28 + t * 0.06, 0.98, v));
+    c += hsv(vec3(hue + 0.5, 0.7, 1.0)) * (0.3 + 0.5 * high) * smoothstep(0.07, 0.0, abs(r - 0.25 - 0.25 * fase));
+    gl_FragColor = vec4(max(c, rastro(-0.025 - 0.025 * bass, 0.032, 0.88)), 1.0);
+}""",
+    # shattered prism voronoi
+    "cristal": """
+vec2 hash2(vec2 p) {
+    p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+    return fract(sin(p) * 43758.5453);
+}
+void main() {
+    vec2 p = centro() * (3.5 + 1.5 * mid);
+    vec2 n = floor(p), f = fract(p);
+    float d1 = 8.0, d2 = 8.0;
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            vec2 g = vec2(float(i), float(j));
+            vec2 o = 0.5 + 0.45 * sin(t * 1.3 + 6.2831 * hash2(n + g));
+            float d = length(g + o - f);
+            if (d < d1) { d2 = d1; d1 = d; }
+            else if (d < d2) { d2 = d; }
+        }
+    }
+    float edge = smoothstep(0.14, 0.0, d2 - d1);
+    vec3 c = hsv(vec3(hue + d1 * 0.6 + t * 0.05, 0.95, edge * (0.7 + 0.8 * beat + 0.4 * high)));
+    c += hsv(vec3(hue + 0.35 + d2 * 0.4, 0.85, (1.0 - d1) * 0.28 * bass));
+    gl_FragColor = vec4(max(c, rastro(0.018, -0.015, 0.85)), 1.0);
 }""",
 }
 
@@ -422,10 +494,25 @@ varying vec2 uv;
 uniform sampler2D cena;
 uniform float beat, flash, brilho;
 void main() {
-    vec2 d = (uv - 0.5) * (0.006 * beat);         // chromatic aberration on the beat
-    vec3 c = vec3(texture2D(cena, uv + d).r, texture2D(cena, uv).g, texture2D(cena, uv - d).b);
-    c *= 1.0 - 0.45 * dot(uv - 0.5, uv - 0.5) * 2.0;   // vignette
-    c *= brilho;                                       // dimmer in standby
+    vec2 q = uv - 0.5;
+    vec2 d = q * (0.010 * beat + 0.002);              // radial prism aberration on the beat
+    vec2 p = vec2(-q.y, q.x) * (0.003 * beat);        // slight rotational dispersion
+    vec3 c = vec3(
+        texture2D(cena, uv + d + p).r,
+        texture2D(cena, uv).g,
+        texture2D(cena, uv - d - p).b
+    );
+    // lightweight 4-tap glow
+    vec2 e = vec2(0.0035, 0.0035);
+    vec3 glow = (
+        texture2D(cena, uv + vec2(e.x, 0.0)).rgb +
+        texture2D(cena, uv - vec2(e.x, 0.0)).rgb +
+        texture2D(cena, uv + vec2(0.0, e.y)).rgb +
+        texture2D(cena, uv - vec2(0.0, e.y)).rgb
+    ) * 0.25;
+    c = max(c, c * 0.85 + glow * (0.28 + 0.25 * beat));
+    c *= 1.0 - 0.42 * dot(q, q) * 2.0;                // vignette
+    c *= brilho;                                      // dimmer in standby
     c = mix(c, vec3(0.85, 0.9, 1.0), flash);          // flashes: cool white, never red
     gl_FragColor = vec4(c, 1.0);
 }

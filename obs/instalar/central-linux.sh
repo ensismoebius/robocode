@@ -193,12 +193,14 @@ detectar_maquina
 preencher_modelo "$AQUI/modelos/central-linux.json" "$CFG/basic/scenes/$COLECAO.json" \
 	__OBS_URL__ "$URL_OBS" __OBS_DIR__ "$DESTINO" __WEBCAM__ "$WEBCAM" __MESA__ "$MESA" \
 	'"__HW_DECODE__"' "$HW_DECODE" '"__PRELOAD__"' "$PRELOAD" '"__FECHAR_RARAS__"' "$FECHAR_RARAS"
+SCRIPTS_LISTA="{\"path\": \"$(json_texto "$DESTINO/scripts/alternar-rave.lua")\", \"settings\": {\"ativo\": true, \"cena_rave\": \"RAVE\", \"cena_camera\": \"CÂMERA GERAL\", \"min_seg\": 8, \"max_seg\": 25}}"
 if [ -n "$IP_RAVE" ]; then
-	ARQ_COL="$CFG/basic/scenes/$COLECAO.json"
-	MODULOS="\"modules\": {\"scripts-tool\": [{\"path\": \"$(json_texto "$DESTINO/scripts/rave-raspberry.lua")\", \"settings\": {\"ip\": \"$IP_RAVE\", \"ligado\": true}}]}"
-	TEXTO_COL=$(<"$ARQ_COL")
-	printf '%s\n' "${TEXTO_COL/'"modules": {}'/"$MODULOS"}" > "$ARQ_COL"
+	SCRIPTS_LISTA="{\"path\": \"$(json_texto "$DESTINO/scripts/rave-raspberry.lua")\", \"settings\": {\"ip\": \"$IP_RAVE\", \"ligado\": true}}, $SCRIPTS_LISTA"
 fi
+ARQ_COL="$CFG/basic/scenes/$COLECAO.json"
+MODULOS="\"modules\": {\"scripts-tool\": [$SCRIPTS_LISTA]}"
+TEXTO_COL=$(<"$ARQ_COL")
+printf '%s\n' "${TEXTO_COL/'"modules": {}'/"$MODULOS"}" > "$ARQ_COL"
 ok "coleção '$COLECAO' com todas as cenas (telas em $URL_OBS)"
 
 definir_ini "$CFG/user.ini" General FirstRun true

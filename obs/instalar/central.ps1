@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Prepara o computador CENTRAL (Windows), o que junta tudo e transmite para o YouTube.
 
@@ -402,10 +402,12 @@ $dirObs = $destino.Replace("\", "/")
 function Montar-Colecao([string]$cam, [string]$mesa) {
     $j = $textoModelo.Replace("__OBS_URL__", (Json-Texto $urlObs)).Replace("__OBS_DIR__", (Json-Texto $dirObs))
     $j = $j.Replace('"__HW_DECODE__"', $ajHw).Replace('"__PRELOAD__"', $ajPreload).Replace('"__FECHAR_RARAS__"', $ajFechar)
+    $scriptsLista = '{"path": "' + (Json-Texto "$dirObs/scripts/alternar-rave.lua") + '", "settings": {"ativo": true, "cena_rave": "RAVE", "cena_camera": "CÂMERA GERAL", "min_seg": 8, "max_seg": 25}}'
     if ($ipRave) {
-        $j = $j.Replace('"modules": {}', '"modules": {"scripts-tool": [{"path": "' + (Json-Texto "$dirObs/scripts/rave-raspberry.lua") +
-            '", "settings": {"ip": "' + $ipRave + '", "ligado": true}}]}')
+        $scriptsLista = '{"path": "' + (Json-Texto "$dirObs/scripts/rave-raspberry.lua") +
+            '", "settings": {"ip": "' + $ipRave + '", "ligado": true}}, ' + $scriptsLista
     }
+    $j = $j.Replace('"modules": {}', '"modules": {"scripts-tool": [' + $scriptsLista + ']}')
     Gravar-Texto $arqColecao $j.Replace("__WEBCAM__", (Json-Texto $cam)).Replace("__MESA__", (Json-Texto $mesa))
 }
 # Primeiro palpite ("Nome:" = o OBS procura a webcam pelo nome); a conferência abaixo acerta
